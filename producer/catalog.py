@@ -17,7 +17,7 @@ ZONES = {
 GARMENTS = 200_000
 CUSTOMERS = 50_000
 SENSORS_PER_ZONE = 4
-DEVICES = 8
+DEVICES = 12
 
 
 def garment_ids() -> np.ndarray:

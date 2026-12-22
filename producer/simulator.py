@@ -4,6 +4,8 @@ Patterns placed in the data on purpose, so that the analytics have something to 
   * garment popularity is very uneven (Zipf), like real shop traffic
   * a few garments slowly become popular while others fade
   * crowded zones build up CO2, and stale air lowers the purchase rate
+  * every tenth garment fits badly: it is tried on as often as others but rarely bought
+  * structured garments are returned about twice as often
   * about 3 % of events arrive up to 10 s late and 0.2 % arrive one to two minutes late
 """
 import math
@@ -82,6 +84,7 @@ class Store:
         co2 = np.array([self.co2[z] for z in self.zones])[zone_index]
         # Purchase probability falls from 6 % in fresh air to 3 % in stale air.
         buy = np.clip(0.06 - 0.03 * (co2 - 600) / 500, 0.03, 0.06)
+        buy = np.where(index % 10 == 3, buy / 4, buy)  # bad fit
         # Structured garments are returned more often.
         style_index = (index // len(c.COLORS)) % len(c.STYLES)
         give_back = np.where(style_index == 1, 0.012, 0.006)
