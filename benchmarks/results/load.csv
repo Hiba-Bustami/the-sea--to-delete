@@ -1,0 +1,4 @@
+target_rate,sent_per_s,stored_per_s,latency_p50_s,latency_p95_s,archive_batch_s,trend_batch_s,trend_state_kb,garment_reaction_s
+1000,1048,1040,2.24,3.63,1.25,2.53,980,2.32
+4000,4048,4000,2.4,3.8,1.52,2.04,980,2.65
+8000,8048,8001,2.94,4.33,1.96,2.85,980,1.76
