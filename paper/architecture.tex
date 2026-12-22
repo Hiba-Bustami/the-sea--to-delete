@@ -1,0 +1,28 @@
+\begin{tikzpicture}[font=\footnotesize\sffamily, >={Latex[length=1.8mm]}, node distance=4mm,
+  box/.style={draw=#1!70!black, fill=#1!9, rounded corners=2pt, align=center, inner sep=4pt, minimum height=8mm},
+  box/.default=blue, flow/.style={->, thick, draw=black!65}, lab/.style={font=\scriptsize\sffamily, text=black!70}]
+\node[box=teal, text width=23mm] (f) at (0,1.35) {\textbf{Shoppers}\\views, RFID, purchases};
+\node[box=teal, text width=23mm] (e) at (0,0) {\textbf{Room sensors}\\CO$_2$, light, occupancy};
+\node[box=teal, text width=23mm] (w) at (0,-1.35) {\textbf{Wearables}\\heart rate, HRV, EDA};
+\node[box=orange, text width=27mm] (kf) at (4.0,1.35) {\texttt{fashion\_events}\\6 partitions, by garment};
+\node[box=orange, text width=27mm] (ke) at (4.0,0) {\texttt{environment\_events}\\3 partitions, by zone};
+\node[box=orange, text width=27mm] (kw) at (4.0,-1.35) {\texttt{wearable\_events}\\3 partitions, by device};
+\node[box=violet, text width=33mm] (sf) at (8.35,1.35) {\textbf{Fashion trends}\\60\,s window, 20\,s slide\\Count-Min, HyperLogLog++};
+\node[box=violet, text width=33mm] (se) at (8.35,0) {\textbf{Space conditions}\\30\,s window, 10\,s slide};
+\node[box=violet, text width=33mm] (sw) at (8.35,-1.35) {\textbf{Activation}\\30\,s window, 10\,s slide\\joined with device registry};
+\node[box=green, text width=27mm, minimum height=35mm] (m) at (12.45,0) {\textbf{MongoDB}\\[2pt]raw history\\live results\\design commands\\settings\\reference data};
+\node[box=blue, text width=20mm, minimum height=35mm] (ui) at (15.95,0) {\textbf{Interface}\\[2pt]dashboard\\garment\\interior\\controls};
+\node[box=violet, text width=33mm, minimum height=6mm] (b) at (8.35,-2.75) {\textbf{Spark SQL}, on demand};
+\foreach \a/\b in {f/kf,e/ke,w/kw,kf/sf,ke/se,kw/sw} \draw[flow] (\a) -- (\b);
+\draw[flow] (sf.east) -- (sf.east -| m.west);
+\draw[flow] (se.east) -- (m.west);
+\draw[flow] (sw.east) -- (sw.east -| m.west);
+\draw[flow] ([yshift=3mm]m.east) -- ([yshift=3mm]ui.west);
+\draw[flow] ([yshift=-3mm]ui.west) -- ([yshift=-3mm]m.east);
+\draw[flow, <->] (m.south) |- (b.east);
+\node[lab] at (0,2.35) {Simulated sources};
+\node[lab] at (4.0,2.35) {Apache Kafka};
+\node[lab] at (8.35,2.35) {Spark Structured Streaming (Scala)};
+\node[lab] at (12.45,2.35) {Storage};
+\node[lab] at (15.95,2.35) {Serving};
+\end{tikzpicture}
