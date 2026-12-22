@@ -84,7 +84,7 @@ itself through the TTL index on `ts`. `RAW_RETENTION_HOURS` changes the period.
 
 | Data | Choice | Reason |
 |---|---|---|
-| Rankings, colours, styles, zones in a trend window | embedded | Read together, written together, and limited in size (10, 8, 6 and 6 items). One read fills four charts. |
+| Rankings, colours, styles, zones in a trend window | embedded | Read together, written together, and limited in size (10, 8, 6 and 6 items). One read fills five charts. |
 | Average, minimum and maximum of six measures in a space window | embedded | Same reason. |
 | A wearer's resting values in `devices` | embedded | They belong to one device and are never read alone. |
 | Garment details | referenced by `garment_id` | Copying style and price into millions of events costs space, and a price change would mean rewriting history. |

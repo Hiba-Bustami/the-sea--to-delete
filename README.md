@@ -67,8 +67,23 @@ All data is synthetic. `producer/simulator.py` lists the patterns that were put 
 | `web/` | the interface |
 | `benchmarks/` | scripts behind the numbers and figures in the paper |
 | `docs/STORAGE.md` | event shapes and the MongoDB design |
+| `docs/CHECKLIST.md` | every requirement, where it is, how it was checked, future work |
 | `docs/DEMO.md` | video script, demo plan and likely questions |
 | `paper/` | the demo paper (LaTeX) |
+
+![Architecture](docs/architecture.png)
+
+## Measurements
+
+| Script | What it shows |
+|---|---|
+| `benchmarks/run_sketch.sh` | Count-Min Sketch against exact counting: error, memory, time |
+| `benchmarks/load_test.py` | latency at 1,000, 4,000 and 8,000 events per second (6 minutes) |
+| `benchmarks/crash_test.py` | kills Spark and checks that no event is missing |
+| `benchmarks/make_figures.py` | figure and tables of the paper from `benchmarks/results/` |
+
+Results on 4 virtual cores: 106 KB instead of 8.5 MB for the sketch with 0.68 % error on the top ten
+garments, and a median of 2.9 s from event to database at 8,000 events per second.
 
 ## Tests
 
