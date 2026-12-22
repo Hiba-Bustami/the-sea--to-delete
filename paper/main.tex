@@ -1,0 +1,218 @@
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\settopmatter{printacmref=false}
+
+% ---- FILL IN ----------------------------------------------------------------
+\newcommand{\studentname}{Hiba Bustami}
+\newcommand{\videourl}{[link to the demo video]}
+% -----------------------------------------------------------------------------
+\newcommand{\repourl}{https://github.com/Hiba-Bustami/the-sea-within}
+\newcommand{\callout}[1]{\textsf{\textbf{(#1)}}}
+\makeatletter\newcommand{\rawinput}[1]{\@@input #1 }\makeatother
+
+\emergencystretch=1.5em
+\begin{document}
+\title{The Sea Within: Live Fashion Analytics that Drive a Garment and a Room}
+\author{\studentname}
+\affiliation{\institution{An-Najah National University}\city{Nablus}\country{Palestine}}
+
+\begin{abstract}
+A fashion store produces a constant stream of events, yet its staff see the numbers a day later and
+its rooms never react at all. The Sea Within analyses three streams while they arrive: shopper and
+garment events, room sensors, and wearables. Kafka transports the events, Spark Structured Streaming
+computes windowed results in Scala, MongoDB stores them, and rules turn them into commands for an
+illuminated garment and a responsive interior. A Count-Min Sketch finds the most popular of 200,000
+garments in 106\,KB. Visitors can raise a wearer's activation, fill a zone with people, or shrink the
+sketch until it names the wrong garments, and watch the system respond within seconds.
+Code: \url{\repourl}. Video: \videourl.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+Which garments are people interested in right now, is the air in the fitting rooms still good, and how
+should the store respond? A floor manager needs these answers while the customers are still there.
+Online shops can read them from click logs. In a physical store the signals are spread over RFID
+readers, room sensors and, in an interactive show, the wearables of the people who present the
+garments.
+
+Three properties make this a big data problem. \emph{Rate}: a store chain with 100 shops and ten
+interactions per second in each shop produces 1,000 events per second, or 86 million per day.
+\emph{Number of distinct items}: a catalogue of 200,000 garments means that exact counting needs one
+counter per garment for every open time window. \emph{Time}: a light effect that follows a wearer's
+signal is only convincing if it comes within seconds, so results must be updated continuously and
+late events must be handled.
+
+The Sea Within is a complete pipeline for this problem. A visitor to the demonstration will see:
+\begin{itemize}
+\item \textbf{Analytics that act.} The same results feed a dashboard and \emph{design commands}. A
+garment moves from a soft blue glow to brighter purple patterns as the wearer's physiological
+activation rises, and a room changes light, ventilation and digital art.
+\item \textbf{A sketch that can be broken.} A slider sets the accepted error of the Count-Min Sketch
+of the running query. The interface shows its size and its true error, checked against exact counts.
+\item \textbf{One history, two speeds.} Spark SQL answers longer questions over the stored events and
+adds up stored one-minute sketches instead of scanning the events again.
+\end{itemize}
+
+\section{System Overview}
+\begin{figure*}
+\centering\resizebox{\textwidth}{!}{\input{architecture}}
+\caption{Architecture. Each stream has its own Kafka topic and its own windowed query. Everything the
+interface shows comes from MongoDB, and everything a visitor changes goes back through MongoDB to the
+producer and to Spark, so the interface never talks to them directly.}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} shows the data flow.
+
+\textbf{Sources.} All data is synthetic. A Python simulator produces 24 sensor readings and 16 wearable
+readings per second, and between 0 and 10,000 fashion events per second. Garment popularity follows a
+Zipf distribution and shifts over time. About 3\% of the fashion events arrive up to 10\,s late and
+0.2\% arrive one to two minutes late. A second script writes the same events to files, which can be
+replayed.
+
+\textbf{Kafka.} Three topics keep streams with different fields, rates and keys apart.
+\texttt{fashion\_events} has six partitions and uses \texttt{garment\_id} as its key: 200,000 key values
+spread the load, and the events of one garment stay in order. The other two topics have three
+partitions, keyed by \texttt{zone\_id} and \texttt{device\_id}, which are also the grouping keys of
+their queries. Kafka also separates the speeds of its readers. The archive query and the trend query
+read the same topic independently, and both continue from their last offset after a restart.
+
+\textbf{Spark.} Three append queries archive the raw events. Three windowed queries compute fashion
+trends per window, space conditions per zone, and activation per wearer. The activation query joins
+the stream with a static device registry that holds each wearer's resting values. The score combines
+heart rate, heart rate variability and skin conductance relative to those values. It describes a
+physical change and does not claim to recognise an emotion.
+
+\textbf{MongoDB.} The schema follows how data is read. One \texttt{fashion\_trends} document per window
+embeds its rankings, colours, styles and zones, because they are bounded, written together and shown
+together. One read fills five charts. Garment details are referenced by \texttt{garment\_id}, since
+copying them into millions of events would waste space and make price changes expensive. The sketch
+itself is stored in a separate document with the same \texttt{\_id}, because the interface never needs
+it. The interface relies on the compound indexes \texttt{(zone\_id, window\_start)},
+\texttt{(device\_id, window\_start)} and \texttt{(garment\_id, ts)}. A time-to-live index on
+\texttt{ts} deletes raw events after six hours and also serves the time filter of the batch queries.
+
+\textbf{Batch.} Seven Spark SQL analyses run on demand, among them garments that are tried on but not bought,
+the garments that climbed the ranking most, the purchase rate by CO$_2$ level, and activation
+thresholds suggested from the observed distribution, which a visitor can apply with one click.
+
+\textbf{Interface.} A Flask application polls MongoDB every 1.5\,s. It draws the garment and the room
+from the current design commands and offers the controls of Section~\ref{sec:demo}.
+
+\section{Key Techniques}
+\subsection{Streaming Design}
+\begin{table}
+\caption{Windowed queries. All use a 20\,s watermark, output mode \emph{update}, and a
+\texttt{foreachBatch} sink that writes to MongoDB.}
+\label{tab:queries}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Query & Group & Window & Slide & Trigger\\
+\midrule
+Fashion trends & -- & 60\,s & 20\,s & 3\,s\\
+Space conditions & zone & 30\,s & 10\,s & 2\,s\\
+Activation & wearer & 30\,s & 10\,s & 2\,s\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:queries} lists the parameters. A ranking needs enough events to be stable, so trends use
+a 60\,s window. A garment must react quickly but not to a single reading, so signals use 30\,s
+averages that are refreshed as events arrive. The \emph{watermark} of 20\,s covers the ordinary delay
+of up to 10\,s with some margin. The 0.2\% of events that are later than that do not enter the live windows,
+but they remain in the raw history. Mode \emph{update} lets the interface show windows while they
+fill. Mode \emph{append} would hold every result back until the watermark has passed.
+
+Spark may repeat a micro-batch after a failure. Every result document therefore has an \texttt{\_id}
+derived from its window and group, and every raw event uses its event ID. The sink replaces documents,
+so a repeated batch changes nothing.
+
+Design commands are computed in the same sink. A value within 0.03 of a threshold keeps the previous
+level, so that lights do not flicker.
+
+\subsection{Heavy Hitters in Bounded State}
+Exact counts would keep one state entry per garment and open window. We use a Count-Min
+Sketch~\cite{cormode2005countmin}, a table of $d$ rows and $w$ counters. Each event increments one
+counter per row, and the estimate for a garment is the smallest of its $d$ counters. It is never too
+low. For $N$ events it exceeds the true count by more than $\varepsilon N$ with probability at most
+$\delta$ if
+\[ w=\lceil e/\varepsilon\rceil,\qquad d=\lceil \ln(1/\delta)\rceil . \]
+We accept $\varepsilon=0.001$ and $\delta=0.01$. At 1,000 events/s a window holds $N\approx60{,}000$
+events, so the accepted error is 60 events, while the tenth garment of a typical window has several
+hundred. This gives $w=2{,}719$, $d=5$, and $2{,}719\cdot5\cdot8$ bytes $=106$\,KB.
+
+A sketch cannot list its keys. Our Spark \texttt{Aggregator} therefore keeps a list of the 100 to 200
+garments with the highest estimates next to it, a standard approach to finding frequent
+items~\cite{cormode2008frequent}. Each task builds a partial sketch, and Spark merges them by adding
+the counters, so single events are never shuffled. The merged buffer lives in Spark's checkpointed state store.
+Values with few possibilities, such as the 8 colours, are counted exactly in the same aggregator.
+Unique customers are estimated with Spark's HyperLogLog++~\cite{heule2013hll} at a relative standard
+deviation of 2\%.
+
+Merging also works across time. The one-minute sketches in MongoDB are added to answer questions about
+longer periods without reading the raw events.
+
+\section{Performance Highlights}
+\input{performance}
+
+\section{Demonstration Scenarios}
+\label{sec:demo}
+\begin{figure*}
+\centering\includegraphics[width=\textwidth]{interface.png}
+\caption{The interface during Scenario~1. \callout{1} The garment follows the selected wearer.
+\callout{2} The room follows the selected zone. \callout{3} Buttons start one-minute events in the
+simulated store, and sliders change the running system. \callout{4} Current ranking, estimated by the
+sketch. \callout{5} Size of the sketch and its measured error.}
+\label{fig:ui}
+\end{figure*}
+
+\textbf{Scenario 1: the garment responds.} The visitor chooses a wearer \callout{1} and presses
+\emph{Raise this wearer's activation} \callout{3}. The simulated heart rate and skin conductance rise.
+The 30\,s average crosses the two thresholds, and the garment changes from a soft blue glow to a
+blue-purple flow and then to brighter purple patterns, in our test after 9 and 11\,s. The visitor then moves a threshold
+slider and sees that the same signal leads to another colour. \emph{Lesson:} windows trade
+speed for stability, and the response is a design rule that people can change.
+
+\textbf{Scenario 2: the room responds.} The visitor fills a quiet zone with people. Occupancy rises
+first, and the wall display \callout{2} changes from slow waves to a luminous scene. CO$_2$ follows
+more slowly. When it passes the limit, ventilation switches to \emph{boost} and the
+command list records the reason. \emph{Lesson:} one stream can drive several outputs at different
+speeds.
+
+\textbf{Scenario 3: breaking the sketch.} The visitor moves the accepted error from 0.001 to 0.05
+\callout{3}. Spark restarts the trend query with a table of only 55 columns, refills the current
+windows from Kafka, and the overcount in \callout{5} jumps. Garments with hardly any events appear in
+the top ten. Moving the slider back repairs the ranking. \emph{Lesson:} the parameters of
+a sketch are a contract between memory and error, and here both sides of it are visible.
+
+\section{Conclusion and Future Work}
+The system turns three streams into decisions and physical responses within seconds, and it shows how
+far its approximate numbers can be trusted. Next steps are real RFID readers and LED hardware, which
+can already read its commands over HTTP, a replicated cluster instead of one machine, thresholds
+learned per wearer, a Bloom filter for repeated RFID reads, and consent and pseudonyms before any
+real person's signals are stored.
+
+\section{Related Work}
+Structured Streaming~\cite{armbrust2018structured} and Spark SQL~\cite{armbrust2015sparksql} provide the
+execution engine, and Kafka~\cite{wang2015kafka} the replayable log. We add an application that uses one
+set of stored results for monitoring and for control. ShopMiner~\cite{shangguan2015shopminer} detects
+from RFID signals which clothes shoppers look at and pick up. It works at the level of the radio signal and
+could be a source for our \texttt{fashion\_events} topic. Ripple~\cite{howell2018tensions} is a shirt
+that changes colour with the wearer's skin conductance and leaves the interpretation to people. We share
+that position, but combine several signals and wearers with the state of the room in a scalable
+pipeline. Responsive environments have been studied from the side of user
+experience~\cite{lino2010responsive}. Our focus is the data system behind them. General dashboards such
+as Grafana display stored metrics and raise alerts. They do not compute the numbers, so a visitor cannot
+change the error of the algorithm behind them, as is possible here.
+
+\begin{acks}
+Code, documentation and a draft of this paper were produced with the help of Claude, an AI assistant by
+Anthropic. The author reviewed the material and is responsible for it. All measurements come from runs
+of the published code.
+\end{acks}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}
