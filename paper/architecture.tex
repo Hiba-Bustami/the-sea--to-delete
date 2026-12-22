@@ -7,7 +7,7 @@
 \node[box=orange, text width=27mm] (kf) at (4.0,1.35) {\texttt{fashion\_events}\\6 partitions, by garment};
 \node[box=orange, text width=27mm] (ke) at (4.0,0) {\texttt{environment\_events}\\3 partitions, by zone};
 \node[box=orange, text width=27mm] (kw) at (4.0,-1.35) {\texttt{wearable\_events}\\3 partitions, by device};
-\node[box=violet, text width=33mm] (sf) at (8.35,1.35) {\textbf{Fashion trends}\\60\,s window, 20\,s slide\\Count-Min, HyperLogLog++};
+\node[box=violet, text width=33mm] (sf) at (8.35,1.35) {\textbf{Fashion trends}\\60\,s window, 20\,s slide\\Count-Min,\\\mbox{HyperLogLog++}};
 \node[box=violet, text width=33mm] (se) at (8.35,0) {\textbf{Space conditions}\\30\,s window, 10\,s slide};
 \node[box=violet, text width=33mm] (sw) at (8.35,-1.35) {\textbf{Activation}\\30\,s window, 10\,s slide\\joined with device registry};
 \node[box=green, text width=27mm, minimum height=35mm] (m) at (12.45,0) {\textbf{MongoDB}\\[2pt]raw history\\live results\\design commands\\settings\\reference data};
