@@ -45,6 +45,11 @@
     </figure>
   </section>
 
+  <section class="panel full">
+    <h2>What the store should know now</h2>
+    <div id="advice"></div>
+  </section>
+
   <section class="controls" aria-labelledby="controls-title">
     <h2 id="controls-title">Change something</h2>
     <div class="scenarios">
@@ -90,7 +95,8 @@
     <div class="scroll"><table id="space"></table></div>
   </section>
   <section class="panel wide">
-    <h2><span id="zone-name"></span> over time</h2>
+    <h2><span id="zone-name"></span> now and over time</h2>
+    <div id="gauges"></div>
     <label>Measure <select id="measure">
       <option value="co2_ppm">CO₂ (ppm)</option><option value="occupancy">Occupancy (people)</option>
       <option value="temperature_c">Temperature (°C)</option><option value="humidity_pct">Humidity (%)</option>
@@ -99,10 +105,11 @@
   </section>
 
   <section class="panel wide">
-    <h2>Physiological activation of <span id="device-name"></span></h2>
+    <h2>Interactive results: activation of <span id="device-name"></span></h2>
     <p class="note">Physical change against the wearer's own baseline. It does not identify an emotion.</p>
     <div id="activation-chart" class="chart"></div>
     <p id="vitals" class="note"></p>
+    <table id="response"></table>
   </section>
   <section class="panel wide">
     <h2>Latest design commands</h2>

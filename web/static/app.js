@@ -141,7 +141,7 @@ function showAccuracy() {
   if (!a) { $("sketch-note").textContent = "The first check runs about 35 seconds after the first window closes."; return; }
   const s = a.sketch;
   $("sketch-note").textContent = `With ε = ${s.epsilon} the sketch has ${num(s.width)} columns and ${s.depth} rows and uses ${num(s.bytes / 1024)} KB. Its counts were ${num(a.mean_overcount)} events too high on average (accepted: ${num(s.epsilon * a.total_events)}), and it found ${a.same_top10} of the true top 10. Overcount of the ten counts together, in percent:`;
-  line("error-chart", live.accuracy.map(x => ({ x: x.window_start, y: x.overcount_pct, tip: `${x.overcount_pct.toFixed(2)}% with ε = ${x.sketch.epsilon}` })), { min: 0, digits: 1 });
+  line("error-chart", live.accuracy.map(x => ({ x: x.window_start, y: x.overcount_pct, tip: `${x.overcount_pct.toFixed(2)}% with ε = ${x.sketch.epsilon}` })), { min: Math.min(0, ...live.accuracy.map(x => x.overcount_pct)), digits: 1 });
   const heads = [["Garment"], ["Sketch", 1], ["Exact", 1], ["Difference", 1]];
   $("audit").innerHTML = `<details${showAccuracy.open ? " open" : ""}><summary>Compare the counts from ${clock(a.window_start)} to ${clock(a.window_end)}</summary><table id="audit-table"></table></details>`;
   $("audit").firstChild.ontoggle = e => { showAccuracy.open = e.target.open; };
@@ -149,6 +149,34 @@ function showAccuracy() {
 }
 const MEASURES = [["occupancy", "People", 0, 0, 100], ["light_lux", "Light, lux", 0, 0, 1000], ["temperature_c", "Temp., °C", 1, 15, 30],
   ["humidity_pct", "Humidity, %", 0, 20, 80], ["noise_db", "Noise, dB", 0, 30, 90], ["co2_ppm", "CO₂, ppm", 0, 400, 1500]];
+function showAdvice() {
+  $("advice").innerHTML = live.advice.map(a => `<div><h3>${esc(a.title)}</h3><p>${esc(a.detail)}</p><p class="do">${esc(a.action)}</p></div>`).join("")
+    || `<p class="note">Nothing needs attention yet.</p>`;
+}
+function gauge(value, digits, share, name, limit) { // a half circle; limit is a tick from 0 to 1
+  const at = (s, r) => `${50 - r * Math.cos(Math.PI * s)} ${50 - r * Math.sin(Math.PI * s)}`;
+  const s = Math.max(0.01, Math.min(1, share));
+  return `<div data-tip="${esc(`${name}: ${value.toFixed(digits)}`)}"><svg viewBox="0 0 100 56" aria-hidden="true">
+    <path d="M ${at(0, 42)} A 42 42 0 0 1 ${at(1, 42)}" fill="none" stroke="#e4e7f7" stroke-width="9"/>
+    <path d="M ${at(0, 42)} A 42 42 0 0 1 ${at(s, 42)}" fill="none" stroke="var(--series)" stroke-width="9"/>
+    ${limit === undefined ? "" : `<path d="M ${at(limit, 34)} L ${at(limit, 50)}" stroke="var(--ref)" stroke-width="2"/>`}</svg>
+    <b>${value.toFixed(digits)}</b><span>${name}</span></div>`;
+}
+function showGauges() {
+  const d = live.zones[zone];
+  if (!d) return;
+  $("gauges").innerHTML = MEASURES.map(([k, name, digits, lo, hi]) => gauge(d[k].avg, digits,
+    k === "occupancy" ? d[k].avg / live.capacity[zone] : (d[k].avg - lo) / (hi - lo), name,
+    k === "co2_ppm" ? (live.settings.co2_limit - lo) / (hi - lo) : undefined)).join("");
+}
+function showResponse() {
+  const median = kind => { const v = Object.values(live.commands).filter(c => c.kind === kind).map(c => c.reaction_ms).sort((a, b) => a - b); return v[v.length >> 1]; };
+  const counts = Object.values(live.commands).filter(c => c.kind === "garment").reduce((m, c) => ({ ...m, [c.output.level]: (m[c.output.level] || 0) + 1 }), {});
+  const heads = [["Response"], ["Now", 1]], sec = v => v === undefined ? "none" : (v / 1000).toFixed(1) + " s", l = live.metrics["latency-fashion_events"];
+  table("response", heads, [["Newest signal to garment command", sec(median("garment"))], ["Newest signal to room command", sec(median("interior"))],
+    ["95% of events stored within", sec(l?.p95_ms)],
+    ...Object.keys(LEVEL).map(k => [`Garments showing ${LEVEL[k].toLowerCase()}`, counts[k] || 0])].map(r => `<tr>${cells(r, heads)}</tr>`));
+}
 function showSpace() {
   const heads = [["Zone"], ...MEASURES.map(m => [m[1], 1])];
   table("space", heads, Object.entries(live.zones).map(([z, d]) => `<tr data-zone="${esc(z)}" class="${z === zone ? "on" : ""}">${cells([title(z),
@@ -182,7 +210,7 @@ function showBatchState() {
 }
 async function showInsights() {
   const all = await api("/api/insights");
-  const order = ["style_funnel", "comfort_and_purchases", "rising_garments", "long_term_top", "color_by_zone", "suggested_thresholds"];
+  const order = ["style_funnel", "tried_not_bought", "comfort_and_purchases", "rising_garments", "long_term_top", "color_by_zone", "suggested_thresholds"];
   $("insights").innerHTML = order.filter(k => all[k]?.rows.length).map(k => {
     const d = all[k], keys = Object.keys(d.rows[0]), heads = keys.map(c => [esc(title(c)), typeof d.rows[0][c] === "number"]);
     const x = d.details, extra = k === "long_term_top"
@@ -199,7 +227,7 @@ async function refresh() {
   try { live = await api(`/api/live?zone=${zone}&device=${device}`); }
   catch { notice("The interface cannot reach the database. It keeps trying."); return; }
   if (/^The interface/.test($("notice").textContent)) notice("");
-  for (const show of [showHealth, showOutputs, showControls, showTrends, showAccuracy, showSpace, showActivation, showCommands, showBatchState]) show();
+  for (const show of [showHealth, showOutputs, showControls, showTrends, showAccuracy, showAdvice, showSpace, showGauges, showActivation, showResponse, showCommands, showBatchState]) show();
 }
 $("device").onchange = e => { device = e.target.value; e.target.blur(); refresh(); };
 $("zone").onchange = e => { zone = e.target.value; e.target.blur(); refresh(); };
