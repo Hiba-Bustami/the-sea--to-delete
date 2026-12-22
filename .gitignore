@@ -1,0 +1,13 @@
+target/
+spark/project/project/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+data/*
+!data/README.md
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg

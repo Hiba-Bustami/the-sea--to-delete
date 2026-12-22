@@ -1,0 +1,16 @@
+{"device_id":"dev_01","timestamp":"2026-12-19T09:00:00.500Z","heart_rate_bpm":65.8,"hrv_ms":43.0,"movement_accel":0.193,"eda_us":2.53,"skin_temp_c":33.19}
+{"device_id":"dev_02","timestamp":"2026-12-19T09:00:00.500Z","heart_rate_bpm":74.0,"hrv_ms":49.7,"movement_accel":0.17,"eda_us":3.23,"skin_temp_c":33.14}
+{"device_id":"dev_03","timestamp":"2026-12-19T09:00:00.500Z","heart_rate_bpm":78.8,"hrv_ms":59.4,"movement_accel":0.126,"eda_us":3.85,"skin_temp_c":33.05}
+{"device_id":"dev_04","timestamp":"2026-12-19T09:00:00.500Z","heart_rate_bpm":87.1,"hrv_ms":42.4,"movement_accel":0.247,"eda_us":4.41,"skin_temp_c":33.02}
+{"device_id":"dev_05","timestamp":"2026-12-19T09:00:00.500Z","heart_rate_bpm":69.1,"hrv_ms":52.3,"movement_accel":0.176,"eda_us":4.11,"skin_temp_c":33.1}
+{"device_id":"dev_06","timestamp":"2026-12-19T09:00:00.500Z","heart_rate_bpm":76.4,"hrv_ms":61.8,"movement_accel":0.081,"eda_us":4.11,"skin_temp_c":33.21}
+{"device_id":"dev_07","timestamp":"2026-12-19T09:00:00.500Z","heart_rate_bpm":80.3,"hrv_ms":49.2,"movement_accel":0.097,"eda_us":4.58,"skin_temp_c":33.14}
+{"device_id":"dev_08","timestamp":"2026-12-19T09:00:00.500Z","heart_rate_bpm":69.2,"hrv_ms":57.4,"movement_accel":0.114,"eda_us":5.12,"skin_temp_c":33.14}
+{"device_id":"dev_01","timestamp":"2026-12-19T09:00:01.000Z","heart_rate_bpm":70.0,"hrv_ms":43.9,"movement_accel":0.231,"eda_us":2.42,"skin_temp_c":33.06}
+{"device_id":"dev_02","timestamp":"2026-12-19T09:00:01.000Z","heart_rate_bpm":73.6,"hrv_ms":48.7,"movement_accel":0.23,"eda_us":3.11,"skin_temp_c":33.15}
+{"device_id":"dev_03","timestamp":"2026-12-19T09:00:01.000Z","heart_rate_bpm":81.0,"hrv_ms":54.2,"movement_accel":0.268,"eda_us":3.66,"skin_temp_c":33.13}
+{"device_id":"dev_04","timestamp":"2026-12-19T09:00:01.000Z","heart_rate_bpm":87.5,"hrv_ms":41.0,"movement_accel":0.126,"eda_us":4.29,"skin_temp_c":33.1}
+{"device_id":"dev_05","timestamp":"2026-12-19T09:00:01.000Z","heart_rate_bpm":73.0,"hrv_ms":53.1,"movement_accel":0.21,"eda_us":3.97,"skin_temp_c":33.16}
+{"device_id":"dev_06","timestamp":"2026-12-19T09:00:01.000Z","heart_rate_bpm":75.2,"hrv_ms":60.7,"movement_accel":0.095,"eda_us":3.99,"skin_temp_c":33.13}
+{"device_id":"dev_07","timestamp":"2026-12-19T09:00:01.000Z","heart_rate_bpm":82.0,"hrv_ms":49.8,"movement_accel":0.113,"eda_us":4.45,"skin_temp_c":33.13}
+{"device_id":"dev_08","timestamp":"2026-12-19T09:00:01.000Z","heart_rate_bpm":68.0,"hrv_ms":56.3,"movement_accel":0.119,"eda_us":4.85,"skin_temp_c":33.07}

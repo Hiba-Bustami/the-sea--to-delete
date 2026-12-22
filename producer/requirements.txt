@@ -1,0 +1,4 @@
+confluent-kafka==2.11.1
+numpy==2.3.3
+orjson==3.11.3
+pymongo==4.15.1
