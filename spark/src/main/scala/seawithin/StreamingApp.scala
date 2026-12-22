@@ -59,7 +59,7 @@ object StreamingApp {
       case Some(ms) =>
         reader.option("startingTimestamp", ms.toString)
           .option("startingOffsetsByTimestampStrategy", "latest")
-      case None => reader.option("startingOffsets", "latest")
+      case None => reader.option("startingOffsets", "earliest") // only used without a checkpoint
     }
     started.load()
       .select(from_json(col("value").cast("string"), schema).as("e"))

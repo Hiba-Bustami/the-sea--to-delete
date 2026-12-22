@@ -52,6 +52,19 @@ object BatchAnalytics {
       FROM fashion f JOIN garments g ON f.garment_id = g.garment_id
       GROUP BY g.style ORDER BY purchase_per_100_fittings DESC"""))
 
+    save("tried_not_bought", "Which popular garments are tried on but not bought?", spark.sql("""
+      WITH per_garment AS (
+        SELECT garment_id,
+               count_if(event_type = 'fitting_room_activity') AS fittings,
+               count_if(event_type = 'purchase') AS purchases
+        FROM fashion GROUP BY garment_id),
+      popular AS (SELECT * FROM per_garment ORDER BY fittings DESC LIMIT 50)
+      SELECT garment_id, fittings, purchases,
+             round(100 * purchases / fittings, 1) AS purchase_per_100_fittings,
+             round((SELECT 100 * sum(purchases) / sum(fittings) FROM per_garment), 1) AS store_average
+      FROM popular WHERE fittings >= 30
+      ORDER BY purchase_per_100_fittings, fittings DESC LIMIT 5"""))
+
     save("rising_garments", "Which garments climbed the ranking most?", spark.sql("""
       WITH bounds AS (SELECT min(ts) AS lo, max(ts) AS hi FROM fashion),
       halves AS (
@@ -159,7 +172,7 @@ object BatchAnalytics {
       .add("ts", TimestampType)
     recent("fashion_events", stored(Schemas.fashion))
       .select("ts", "garment_id", "event_type", "color_pref", "zone_id").createOrReplaceTempView("fashion")
-    spark.catalog.cacheTable("fashion", StorageLevel.MEMORY_AND_DISK) // five queries read it
+    spark.catalog.cacheTable("fashion", StorageLevel.MEMORY_AND_DISK) // six queries read it
     recent("environment_events", stored(Schemas.environment)).createOrReplaceTempView("environment")
     Mongo.read(spark, "garments", new StructType().add("_id", StringType).add("style", StringType).add("color", StringType))
       .withColumnRenamed("_id", "garment_id").createOrReplaceTempView("garments")
