@@ -26,6 +26,9 @@ class Sender:
         self.kafka = Producer({
             "bootstrap.servers": os.getenv("KAFKA_SERVERS", "localhost:29092"),
             "enable.idempotence": True,   # a retry never stores the same message twice
+            # Same hash as Kafka's Java clients. The library's default left one of the three
+            # wearable partitions empty.
+            "partitioner": "murmur2_random",
             "linger.ms": 20, "compression.type": "lz4", "queue.buffering.max.messages": 500_000,
         })
         self.sent = 0
