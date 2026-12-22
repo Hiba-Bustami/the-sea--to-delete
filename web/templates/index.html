@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Sea Within</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>The Sea Within</h1>
+    <p>A shop floor where garments and rooms respond to live data</p>
+  </div>
+  <dl id="health"></dl>
+</header>
+<p id="notice" role="status" hidden></p>
+
+<main>
+  <section class="stage" aria-label="Physical outputs">
+    <figure>
+      <canvas id="garment" role="img" aria-label="Responsive garment"></canvas>
+      <figcaption>
+        <h2>Responsive garment</h2>
+        <label>Wearer <select id="device"></select></label>
+        <p id="garment-state" class="state"></p>
+        <p id="garment-detail"></p>
+        <label>Light pattern
+          <select id="override">
+            <option value="">Follow the data</option>
+            <option value="soft_blue">Soft blue glow</option>
+            <option value="blue_purple">Blue-purple flow</option>
+            <option value="bright_purple">Brighter purple patterns</option>
+          </select></label>
+      </figcaption>
+    </figure>
+    <figure>
+      <canvas id="interior" role="img" aria-label="Living interior"></canvas>
+      <figcaption>
+        <h2>Living interior</h2>
+        <label>Zone <select id="zone"></select></label>
+        <p id="interior-state" class="state"></p>
+        <p id="interior-detail"></p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="controls" aria-labelledby="controls-title">
+    <h2 id="controls-title">Change something</h2>
+    <div class="scenarios">
+      <button data-scenario="activation">Raise this wearer's activation</button>
+      <button data-scenario="surge">Fill this zone with people</button>
+      <button data-scenario="trend">Make a garment go viral</button>
+      <span id="running"></span>
+    </div>
+    <div class="sliders">
+      <label>Fashion events per second <output></output>
+        <input type="range" id="event_rate" min="0" max="10000" step="250"></label>
+      <label>Accepted sketch error, ε <output></output>
+        <input type="range" id="epsilon" min="0" max="7" step="1"></label>
+      <label>Blue-purple starts at <output></output>
+        <input type="range" id="threshold_low" min="0" max="0.95" step="0.05"></label>
+      <label>Bright purple starts at <output></output>
+        <input type="range" id="threshold_high" min="0.05" max="1" step="0.05"></label>
+      <label>CO₂ limit for ventilation <output></output>
+        <input type="range" id="co2_limit" min="500" max="1500" step="50"></label>
+    </div>
+  </section>
+
+  <section class="panel wide">
+    <h2>Top garments</h2>
+    <p class="note" id="top-note"></p>
+    <div id="top"></div>
+  </section>
+  <section class="panel wide">
+    <h2>How accurate is the sketch?</h2>
+    <p class="note" id="sketch-note"></p>
+    <div id="error-chart" class="chart"></div>
+    <div id="audit"></div>
+  </section>
+
+  <section class="panel"><h2>Colours people prefer</h2><div id="colors"></div></section>
+  <section class="panel"><h2>Styles people prefer</h2><div id="styles"></div></section>
+  <section class="panel"><h2>Activity by type</h2><div id="types"></div></section>
+  <section class="panel"><h2>Fitting-room activity by zone</h2><div id="fitting"></div></section>
+
+  <section class="panel wide">
+    <h2>Space conditions</h2>
+    <p class="note">Averages over the last 30 seconds. Choose a row to follow that zone.</p>
+    <div class="scroll"><table id="space"></table></div>
+  </section>
+  <section class="panel wide">
+    <h2><span id="zone-name"></span> over time</h2>
+    <label>Measure <select id="measure">
+      <option value="co2_ppm">CO₂ (ppm)</option><option value="occupancy">Occupancy (people)</option>
+      <option value="temperature_c">Temperature (°C)</option><option value="humidity_pct">Humidity (%)</option>
+      <option value="noise_db">Noise (dB)</option><option value="light_lux">Light (lux)</option></select></label>
+    <div id="zone-chart" class="chart"></div>
+  </section>
+
+  <section class="panel wide">
+    <h2>Physiological activation of <span id="device-name"></span></h2>
+    <p class="note">Physical change against the wearer's own baseline. It does not identify an emotion.</p>
+    <div id="activation-chart" class="chart"></div>
+    <p id="vitals" class="note"></p>
+  </section>
+  <section class="panel wide">
+    <h2>Latest design commands</h2>
+    <div class="scroll"><table id="commands"></table></div>
+  </section>
+
+  <section class="panel full">
+    <div class="row"><h2>Long-term analytics with Spark SQL</h2>
+      <button id="run-batch">Run on the last hour</button><span id="batch-state" class="note"></span></div>
+    <div id="insights"></div>
+  </section>
+  <section class="panel full">
+    <h2>Look up one garment</h2>
+    <form id="lookup"><input id="lookup-id" aria-label="Garment ID" placeholder="grm_blue_000008" autocomplete="off">
+      <button>Show exact counts</button></form>
+    <p id="lookup-result" class="note"></p>
+  </section>
+</main>
+<div id="tip" hidden></div>
+<script src="/static/scenes.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
