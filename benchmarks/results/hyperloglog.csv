@@ -1,0 +1,4 @@
+accepted_deviation,registers,exact,estimate,error_pct,estimate_ms,exact_ms
+0.05,512,50000,50589,1.18,115,339
+0.02,4096,50000,50626,1.25,182,339
+0.01,16384,50000,49784,-0.43,475,339

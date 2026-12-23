@@ -23,6 +23,14 @@
 After the ε slider moves, Spark restarts one query. The first result with the new size appears in
 the accuracy panel after about 25 to 100 seconds. Talk about the sizing formula while you wait, or cut the video.
 
+## Live session (25 minutes)
+
+1. **Pitch, 5 minutes.** The floor manager's question, the architecture figure, the three
+   contributions from the introduction of the paper.
+2. **Demonstration, 10 minutes.** The three scenarios of the video, slower. Be ready to change a value
+   on request: every slider works while the system runs.
+3. **Questions, 10 minutes.** See below.
+
 ## Questions you should be able to answer
 
 **Why Kafka and not directly into Spark?** Kafka keeps events when Spark is stopped. Three separate

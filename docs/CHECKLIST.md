@@ -1,6 +1,7 @@
 # What was asked for, and where it is
 
-Checked against the running system on 22 December 2026.
+Checked twice against the running system, on 22 and 23 December 2026. The second check used a
+fresh copy of this repository.
 
 ## Events
 
@@ -17,8 +18,10 @@ Checked against the running system on 22 December 2026.
 | Spark in Scala | `spark/` | Spark 4.0.5, 7 unit tests |
 | Windowed, stateful query with watermark | `StreamingApp.scala` | 60 s / 20 s and 30 s / 10 s windows, 20 s watermark, output mode `update`, MongoDB sink |
 | Probabilistic data structure, derived parameters | `SketchParams.scala`, `TrendAggregator.scala` | Count-Min Sketch, 2719 x 5. HyperLogLog++ for unique customers |
-| Approximate against exact: error, memory, time | `benchmarks/run_sketch.sh`, live in the interface | `benchmarks/results/sketch.csv` |
-| Fault tolerance | checkpoints, fixed `_id` values | `benchmarks/crash_test.py`: Spark killed and started again, 0 of 99,357 events missing |
+| Approximate against exact: error, memory, time | `benchmarks/run_sketch.sh`, live in the interface | `benchmarks/results/sketch.csv`, and `hyperloglog.csv` for unique customers |
+| Kafka producer | `producer/producer.py` | Live rate from 0 to 10,000 events per second, or replay of files |
+| Kafka consumers | Six Spark queries (`readTopic` in `StreamingApp.scala`), and `producer/consumer.py` to look at messages | Every partition delivers messages |
+| Fault tolerance | checkpoints, fixed `_id` values | `benchmarks/crash_test.py`: Spark killed and started again, 0 of 332,902 fashion events missing |
 | MongoDB through the Spark connector, schema, index | `Mongo.scala`, `STORAGE.md` | The interface's zone, device, trend and garment queries use an index |
 | Spark SQL for long-term trends and tuning | `BatchAnalytics.scala` | Seven analyses, one of them suggests thresholds that can be applied with a click |
 | Design commands for hardware | `DesignRules.scala` | `GET /api/output/garment/dev_01` gives a light controller its current command |
@@ -43,6 +46,16 @@ Checked against the running system on 22 December 2026.
 * Averages work the same way: each task sends a sum and a count, and Spark adds them.
 * Here all tasks run on one computer (`local[12]`). On a cluster only the `--master` option changes,
   together with a shared checkpoint folder and more than one Kafka broker.
+
+## Deliverables of the course document
+
+| Section | Deliverable | State |
+|---|---|---|
+| 7 | One-page proposal | `proposal/proposal.pdf` |
+| 8 | Demo paper, ACM sigconf, at most 4 pages plus references | `paper/main.pdf`, LaTeX source beside it. The video link is still missing |
+| 9.1 | Public repository, README, data sample, benchmark scripts | this repository, samples in `docs/`. The history starts on 22 December 2026 |
+| 9.2 | Demo video with narration, at most 5 minutes | to be recorded, script in `DEMO.md` |
+| 9.3 | Live session: pitch, demonstration, questions | plan and likely questions in `DEMO.md` |
 
 ## Still open
 
