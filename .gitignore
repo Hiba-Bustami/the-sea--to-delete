@@ -6,9 +6,9 @@ __pycache__/
 .DS_Store
 data/*
 !data/README.md
-paper/*.aux
-paper/*.log
-paper/*.out
+*.aux
+*.log
+*.out
 paper/*.bbl
 paper/*.blg
 paper/*.cut

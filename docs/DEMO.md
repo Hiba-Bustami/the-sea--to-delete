@@ -13,7 +13,7 @@
 |---|---|---|
 | 0:00 | Top of the interface | The problem: a store collects events but reacts days later. This system reacts within seconds. |
 | 0:25 | Architecture figure in the paper | Three streams, Kafka, Spark in Scala, MongoDB, interface. One sentence for each. |
-| 1:00 | Terminal: `docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic fashion_events --max-messages 5` | These are the raw JSON events. |
+| 1:00 | Terminal: `docker compose exec producer python consumer.py --topic fashion_events --show 5` | These are the raw JSON events. |
 | 1:20 | **Scenario 1.** Choose a wearer, press **Raise this wearer's activation** | The 30-second average rises, crosses both thresholds, and the garment goes from blue to purple. Lower a threshold: the same signal now gives another colour. |
 | 2:20 | **Scenario 2.** Choose a zone, press **Fill this zone with people** | Occupancy and CO₂ rise, the room changes its mood and ventilation goes to boost. |
 | 3:10 | **Scenario 3.** Move the ε slider to 0.05, wait for two new windows, then back to 0.001 | A smaller table saves memory but lets wrong garments into the top ten. Show the error chart and the comparison table. |
