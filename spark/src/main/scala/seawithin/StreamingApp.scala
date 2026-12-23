@@ -4,6 +4,7 @@ import java.time.Instant
 import java.util.Date
 
 import scala.jdk.CollectionConverters._
+import scala.util.control.NonFatal
 
 import com.mongodb.client.model.{Filters, Sorts}
 import org.apache.spark.sql.{DataFrame, SparkSession}
@@ -53,7 +54,14 @@ object StreamingApp {
       "wearable_events" -> Schemas.wearable).foreach { case (topic, schema) => archive(spark, topic, schema) }
     spaceConditions(spark)
     physiologicalActivation(spark)
-    supervise(spark)
+    // If one query fails, for example because the computer was asleep, end the whole program.
+    // Docker starts it again and it continues from its checkpoints. An exception alone would only
+    // end this thread, and the other queries would keep the broken program alive.
+    try supervise(spark) catch {
+      case NonFatal(e) =>
+        System.err.println(s"Restarting because a query failed: ${e.getMessage}")
+        Runtime.getRuntime.halt(1)
+    }
   }
 
   // ---------------------------------------------------------------- reading from Kafka
