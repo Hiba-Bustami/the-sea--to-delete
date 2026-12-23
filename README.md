@@ -104,12 +104,25 @@ shows the newest result in MongoDB. Spark's own status page is at <http://localh
 |---|---|---|
 | "Not found" or an unknown page | Another program on your computer answers at this address | Use port **8090**, not 8080. If 8090 is taken too, see below |
 | "This site can't be reached" | The dashboard is not running yet | Wait for "THE DASHBOARD IS READY". Check `docker compose ps -a`, then `docker compose logs web` |
+| The terminal stops at `Attaching to kafka-1, mongo-1, ...`, and `docker compose ps -a` says **Created** for every part | Docker made the containers but did not start them. Docker Desktop is probably stuck | See "Docker is stuck" below |
 | `port is already allocated`, `ports are not available` | Another program uses the port | Close it, or choose another port, see below |
 | `no configuration file provided` | The terminal is in the wrong folder | Go to the folder that contains `docker-compose.yml` |
 | `Cannot connect to the Docker daemon`, `dockerDesktopLinuxEngine` | Docker Desktop is not open | Open it and wait until the engine runs |
 | `spark` says Exited (137) | Not enough memory | Close other programs. In Docker Desktop, Settings, Resources, give Docker 6 GB or more |
 | "Spark is starting" for more than 3 minutes | Spark stopped or is very slow | `docker compose logs spark --tail 50` |
 | Charts look wrong after many restarts | Old data | `docker compose down -v`, then start again. This deletes all stored data |
+
+**Docker is stuck** (every part stays "Created" for more than two minutes):
+
+1. Press `Ctrl+C` in the terminal.
+2. Quit Docker Desktop completely: right-click the whale icon near the clock (on a Mac, at the top of the screen)
+   and choose **Quit Docker Desktop**.
+3. On Windows only: type `wsl --shutdown` in PowerShell. This also stops other Linux windows, so save your work there first.
+4. Open Docker Desktop again and wait until the engine runs.
+5. In the project folder: `docker compose down`, then `docker compose up -d`. It does not build everything again.
+6. After one minute, `docker compose ps -a` should show the table from [section 2](#2-what-to-do-after-it-has-started).
+
+If it is still stuck, restart the computer and repeat step 5.
 
 **Another port for the dashboard**, here 8095:
 
@@ -223,9 +236,11 @@ patterns that were put in on purpose.
 
 ```
 docker compose stop producer
-docker compose run --rm producer python producer.py --replay /data
+docker compose run --rm producer python producer.py --replay /data --speed 10
 docker compose start producer
 ```
+
+The second line takes about a minute. Without `--speed 10` the files play at their real speed, 10 minutes.
 
 | Task | Command |
 |---|---|
