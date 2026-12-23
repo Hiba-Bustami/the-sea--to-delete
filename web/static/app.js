@@ -1,4 +1,9 @@
+// The dashboard. Every 1.5 seconds it asks /api/live for the newest results and redraws each panel.
+// Changes made by the visitor are sent to /api/settings or /api/scenario.
+
+// ---------------------------------------------------------------- small helpers
 const $ = id => document.getElementById(id);
+// Makes text safe to put into HTML.
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const num = n => Math.round(n).toLocaleString("en-US");
 const words = s => String(s).replaceAll("_", " ");
@@ -7,6 +12,8 @@ const clock = ms => new Date(ms).toLocaleTimeString("en-GB");
 const EPSILONS = [0.05, 0.02, 0.01, 0.005, 0.002, 0.001, 0.0005, 0.0002];
 const LEVEL = { soft_blue: "Soft blue glow", blue_purple: "Blue-purple flow", bright_purple: "Brighter purple patterns" };
 const EVENT = { product_view: "Product view", rfid_interaction: "RFID touch", fitting_room_activity: "Fitting room", purchase: "Purchase", return: "Return" };
+// live: the latest answer of the server. zone, device: what the visitor is looking at.
+// dragging: the slider in use, which must not jump back while it is moved.
 let live = null, zone = "atrium", device = "dev_01", dragging = null;
 
 async function api(path, body) {
@@ -20,6 +27,7 @@ async function send(path, body) { try { await api(path, body); notice(""); await
 
 // ---------------------------------------------------------------- charts
 
+// The small dark box beside the mouse pointer.
 function tip(e, text) {
   $("tip").hidden = !text;
   if (!text) return;
@@ -27,6 +35,7 @@ function tip(e, text) {
   $("tip").style.left = Math.min(e.clientX + 14, innerWidth - $("tip").offsetWidth - 8) + "px";
   $("tip").style.top = e.clientY + 16 + "px";
 }
+// A horizontal bar chart. rows: [{name, count}]
 function bars(id, rows) {
   const max = Math.max(1, ...rows.map(r => r.count)), total = rows.reduce((a, r) => a + r.count, 0) || 1;
   $(id).innerHTML = rows.map(r => `<div class="bar" data-tip="${esc(r.tip || `${r.name}: ${num(r.count)} events, ${(100 * r.count / total).toFixed(1)}% of this chart`)}">
@@ -38,6 +47,7 @@ document.addEventListener("mousemove", e => {
   if (t) tip(e, t.dataset.tip); else if (!e.target.closest?.(".chart")) tip(e, "");
 });
 
+// A line chart over time.
 // points: [{x: ms, y, tip}], refs: [{y, label}]
 function line(id, points, { refs = [], min, max, digits = 0 } = {}) {
   const box = $(id);
@@ -75,11 +85,13 @@ const cells = (values, heads) => values.map((v, i) => `<td${heads[i][1] ? ' clas
 
 // ---------------------------------------------------------------- panels
 
+// Fills a drop-down list, but leaves it alone while the visitor has it open.
 function options(id, items, value) {
   const html = items.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
   if ($(id).dataset.html !== html) { $(id).innerHTML = html; $(id).dataset.html = html; }
   if (document.activeElement !== $(id)) $(id).value = value;
 }
+// Top right: speed and latency, and a warning when Spark is silent.
 function showHealth() {
   const m = live.metrics, latency = m["latency-fashion_events"];
   const reactions = Object.values(live.commands).filter(c => c.kind === "garment").map(c => c.reaction_ms).sort((a, b) => a - b);
@@ -94,6 +106,7 @@ function showHealth() {
     : `Spark has not reported for ${Math.round(age / 1000)} seconds. The values below may be old.`);
   else if (/^Spark/.test($("notice").textContent)) notice("");
 }
+// The dress and the room, drawn from the current design commands.
 function showOutputs() {
   options("device", live.devices.map(d => [d._id, `${d._id} in ${words(d.zone_id)}`]), device);
   options("zone", Object.keys(live.capacity).map(z => [z, title(z)]), zone);
@@ -111,6 +124,7 @@ function showOutputs() {
     $("interior-detail").textContent = `Lamps at ${r.output.light_brightness}%, art shows ${words(r.output.digital_art.scene)}, ventilation ${r.output.ventilation}. ${r.reason}.`;
   }
 }
+// Sliders show the stored settings, also when another browser window changed them.
 function showControls() {
   const s = live.settings;
   for (const id of ["event_rate", "epsilon", "threshold_low", "threshold_high", "co2_limit"]) {
@@ -122,11 +136,13 @@ function showControls() {
   const active = Object.entries(live.scenarios || {}).filter(([k, v]) => name[k] && v && v.until * 1000 > live.now);
   $("running").textContent = active.map(([k, v]) => `${title(name[k])} ${words(v.target)}, ${Math.ceil(v.until - live.now / 1000)} s left`).join(" · ");
 }
+// The number beside a slider.
 function label(input) {
   const v = +input.value;
   input.parentElement.querySelector("output").textContent = {
     event_rate: () => num(v), epsilon: () => EPSILONS[v], co2_limit: () => num(v) + " ppm" }[input.id]?.() ?? v.toFixed(2);
 }
+// Fashion trends: five charts from one fashion_trends document.
 function showTrends() {
   const t = live.trend;
   if (!t) return;
@@ -136,6 +152,7 @@ function showTrends() {
   bars("types", t.event_types.map(s => ({ ...s, name: EVENT[s.name] || s.name })));
   bars("fitting", t.zones.map(z => ({ name: title(z.zone_id), count: z.fitting_room })).sort((a, b) => b.count - a.count));
 }
+// The Count-Min Sketch compared with exact counts of the same window.
 function showAccuracy() {
   const a = live.accuracy.at(-1);
   if (!a) { $("sketch-note").textContent = "The first check runs about 35 seconds after the first window closes."; return; }
@@ -147,8 +164,10 @@ function showAccuracy() {
   $("audit").firstChild.ontoggle = e => { showAccuracy.open = e.target.open; };
   table("audit-table", heads, a.rows.map(r => `<tr>${cells([esc(r.garment_id), num(r.estimate), num(r.exact), num(r.estimate - r.exact)], heads)}</tr>`));
 }
+// field, label, digits, lowest and highest value of the gauge
 const MEASURES = [["occupancy", "People", 0, 0, 100], ["light_lux", "Light, lux", 0, 0, 1000], ["temperature_c", "Temp., °C", 1, 15, 30],
   ["humidity_pct", "Humidity, %", 0, 20, 80], ["noise_db", "Noise, dB", 0, 30, 90], ["co2_ppm", "CO₂, ppm", 0, 400, 1500]];
+// Statements a store manager can act on. The server writes them, see advice() in app.py.
 function showAdvice() {
   $("advice").innerHTML = live.advice.map(a => `<div><h3>${esc(a.title)}</h3><p>${esc(a.detail)}</p><p class="do">${esc(a.action)}</p></div>`).join("")
     || `<p class="note">Nothing needs attention yet.</p>`;
@@ -169,6 +188,7 @@ function showGauges() {
     k === "occupancy" ? d[k].avg / live.capacity[zone] : (d[k].avg - lo) / (hi - lo), name,
     k === "co2_ppm" ? (live.settings.co2_limit - lo) / (hi - lo) : undefined)).join("");
 }
+// How fast the system answers, and how many garments show each level.
 function showResponse() {
   const median = kind => { const v = Object.values(live.commands).filter(c => c.kind === kind).map(c => c.reaction_ms).sort((a, b) => a - b); return v[v.length >> 1]; };
   const counts = Object.values(live.commands).filter(c => c.kind === "garment").reduce((m, c) => ({ ...m, [c.output.level]: (m[c.output.level] || 0) + 1 }), {});
@@ -177,6 +197,7 @@ function showResponse() {
     ["95% of events stored within", sec(l?.p95_ms)],
     ...Object.keys(LEVEL).map(k => [`Garments showing ${LEVEL[k].toLowerCase()}`, counts[k] || 0])].map(r => `<tr>${cells(r, heads)}</tr>`));
 }
+// All zones as a table, and one measure of the chosen zone over time.
 function showSpace() {
   const heads = [["Zone"], ...MEASURES.map(m => [m[1], 1])];
   table("space", heads, Object.entries(live.zones).map(([z, d]) => `<tr data-zone="${esc(z)}" class="${z === zone ? "on" : ""}">${cells([title(z),
@@ -189,6 +210,7 @@ function showSpace() {
   line("zone-chart", live.zone_history.map(d => ({ x: +new Date(d.window_start), y: d[key].avg })),
     { digits, refs: key === "co2_ppm" ? [{ y: live.settings.co2_limit, label: "Ventilation limit" }] : [] });
 }
+// Activation of the chosen wearer with both thresholds.
 function showActivation() {
   const h = live.device_history, s = live.settings, d = h.at(-1);
   $("device-name").textContent = device;
@@ -223,6 +245,7 @@ async function showInsights() {
 
 // ---------------------------------------------------------------- events
 
+// Get the newest data and redraw everything.
 async function refresh() {
   try { live = await api(`/api/live?zone=${zone}&device=${device}`); }
   catch { notice("The interface cannot reach the database. It keeps trying."); return; }

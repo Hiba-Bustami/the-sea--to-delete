@@ -20,6 +20,7 @@ SENSORS_PER_ZONE = 4
 DEVICES = 12
 
 
+# 200,000 IDs such as grm_blue_000008. The number also decides colour, style and price.
 def garment_ids() -> np.ndarray:
     return np.array([f"grm_{COLORS[i % len(COLORS)]}_{i:06d}" for i in range(GARMENTS)], dtype=object)
 
@@ -30,6 +31,7 @@ def garment_documents():
                "style": STYLES[(i // len(COLORS)) % len(STYLES)], "price": 40 + (i * 37) % 460}
 
 
+# One wearable per responsive garment, with the resting values of its wearer.
 def device_documents() -> list[dict]:
     zones = list(ZONES)
     ids = garment_ids()

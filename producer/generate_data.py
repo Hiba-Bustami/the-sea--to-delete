@@ -46,9 +46,11 @@ def main() -> None:
         counts[name] += len(events)
         files[name].writelines(orjson.dumps(e) + b"\n" for e in events)
 
+    # Walk through the simulated time second by second and write what happens in each second.
     for s in range(seconds):
         now = start + s + 1
         store.step(now, {})
+        # Spread the fashion events evenly, so that the total is exactly the requested number.
         n = fashion_total * (s + 1) // seconds - fashion_total * s // seconds
         write("fashion_events", store.fashion(n, now, {}, spread=1.0))
         write("environment_events", store.environment(now))

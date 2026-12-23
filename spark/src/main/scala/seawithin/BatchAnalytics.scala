@@ -39,6 +39,7 @@ object BatchAnalytics {
     val started = System.currentTimeMillis()
     registerViews(spark, new java.sql.Timestamp(started - HistoryMinutes * 60000L))
 
+    // 1. Join events with the catalogue and count each step from view to purchase, per style.
     save("style_funnel", "Which styles turn interest into purchases?", spark.sql("""
       SELECT g.style,
              count_if(f.event_type = 'product_view')          AS views,
@@ -52,6 +53,7 @@ object BatchAnalytics {
       FROM fashion f JOIN garments g ON f.garment_id = g.garment_id
       GROUP BY g.style ORDER BY purchase_per_100_fittings DESC"""))
 
+    // 2. Take the 50 garments with most fittings and list those with the lowest purchase rate.
     save("tried_not_bought", "Which popular garments are tried on but not bought?", spark.sql("""
       WITH per_garment AS (
         SELECT garment_id,
@@ -65,6 +67,7 @@ object BatchAnalytics {
       FROM popular WHERE fittings >= 30
       ORDER BY purchase_per_100_fittings, fittings DESC LIMIT 5"""))
 
+    // 3. Split the period into two halves, rank the garments in each, and compare the ranks.
     save("rising_garments", "Which garments climbed the ranking most?", spark.sql("""
       WITH bounds AS (SELECT min(ts) AS lo, max(ts) AS hi FROM fashion),
       halves AS (
@@ -80,6 +83,7 @@ object BatchAnalytics {
       SELECT garment_id, before, after, rank_before, rank_after, rank_before - rank_after AS places_gained
       FROM ranked WHERE rank_after <= 50 ORDER BY after - before DESC LIMIT 10"""))
 
+    // 4. Join air quality and sales by zone and minute, then group the minutes by CO2 level.
     save("comfort_and_purchases", "Do people buy less when the air is stale?", spark.sql("""
       WITH air AS (
         SELECT zone_id, date_trunc('MINUTE', ts) AS minute, avg(co2_ppm) AS co2
@@ -96,6 +100,7 @@ object BatchAnalytics {
       FROM air JOIN sales USING (zone_id, minute)
       GROUP BY 1 ORDER BY min(co2)"""))
 
+    // 5. Count colours per zone and keep the first place of each zone.
     save("color_by_zone", "Which colour leads in each zone?", spark.sql("""
       SELECT zone_id, color_pref AS color, events, round(100 * events / total, 1) AS share_pct FROM (
         SELECT zone_id, color_pref, count(*) AS events,
@@ -104,12 +109,14 @@ object BatchAnalytics {
         FROM fashion GROUP BY zone_id, color_pref)
       WHERE place = 1 ORDER BY events DESC"""))
 
+    // 6. System tuning: 60 % of past values lie under the first threshold, 90 % under the second.
     save("suggested_thresholds", "Which activation thresholds fit the wearers we have seen?", spark.sql("""
       SELECT round(percentile_approx(activation, 0.60, 10000), 2) AS threshold_low,
              round(percentile_approx(activation, 0.90, 10000), 2) AS threshold_high,
              count(*) AS windows
       FROM activation"""))
 
+    // 7. The same question as the live ranking, for a longer period.
     longTermTop(spark)
     spark.catalog.uncacheTable("fashion")
     status("done", s"${(System.currentTimeMillis() - started) / 1000.0} s over the last $HistoryMinutes minutes")
@@ -165,6 +172,7 @@ object BatchAnalytics {
 
   // ---------------------------------------------------------------- helpers
 
+  /** Makes the MongoDB collections available as tables for Spark SQL. */
   private def registerViews(spark: SparkSession, since: java.sql.Timestamp): Unit = {
     // The filter on ts is pushed down to MongoDB, where it uses the ts index.
     def recent(name: String, schema: StructType) = Mongo.read(spark, name, schema).where(col("ts") >= lit(since))
@@ -180,6 +188,7 @@ object BatchAnalytics {
       .where(col("window_start") >= lit(since)).createOrReplaceTempView("activation")
   }
 
+  /** Runs the query and stores its rows as one document. The results are small. */
   private def save(name: String, question: String, df: DataFrame, extra: Document = new Document()): Unit = {
     val rows = df.collect().toSeq.map { r: Row =>
       val d = new Document()
@@ -193,6 +202,7 @@ object BatchAnalytics {
       .append("rows", Mongo.list(rows)).append("details", extra).append("computed_at", Mongo.now())))
   }
 
+  /** Tells the interface whether the batch job is running, done or failed. */
   private def status(state: String, message: String): Unit =
     Mongo.upsertDocuments("control", Seq(new Document("_id", "batch_status")
       .append("state", state).append("message", message).append("at", Mongo.now())))

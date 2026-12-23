@@ -8,6 +8,7 @@ const Scenes = (() => {
   const css = (c, a) => `rgba(${c.map(Math.round).join(",")},${a})`;
   const mix = (a, b, k) => a + (b - a) * k;
 
+  // Matches the drawing area to its size on the screen, also on sharp displays.
   function fit(canvas) {
     const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
     const w = Math.round(r.width * d), h = Math.round(r.height * d);
@@ -16,6 +17,7 @@ const Scenes = (() => {
     g.setTransform(d, 0, 0, d, 0, 0);
     return [g, r.width, r.height];
   }
+  // A soft round light.
   function glow(g, x, y, r, c, a) {
     const s = g.createRadialGradient(x, y, 0, x, y, r);
     s.addColorStop(0, css(c, a)); s.addColorStop(1, css(c, 0));
@@ -40,6 +42,7 @@ const Scenes = (() => {
     return sway;
   }
 
+  // slow_glow: few calm strands. flow: more, moving. pulse_bloom: many, bright and fast.
   function drawGarment(canvas, t) {
     const [g, w, h] = fit(canvas), c = garment.color, led = garment.led / 100;
     g.fillStyle = "#0b1033"; g.fillRect(0, 0, w, h);
@@ -79,6 +82,7 @@ const Scenes = (() => {
     g.restore();
   }
 
+  // The digital art on the wall: waves, then jellyfish, then glowing particles.
   function sea(g, x, y, w, h, t) {
     const c = room.color, s = room.speed;
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
@@ -112,6 +116,7 @@ const Scenes = (() => {
     g.restore();
   }
 
+  // Lamps, wall display, sofa, one figure for every few visitors, moving air when ventilating.
   function drawInterior(canvas, t) {
     const [g, w, h] = fit(canvas), c = room.color, l = room.light / 100;
     const wall = g.createLinearGradient(0, 0, 0, h);
@@ -149,6 +154,7 @@ const Scenes = (() => {
     }
   }
 
+  // Moves the picture slowly towards the newest command, so that nothing jumps.
   function ease(state, goal) {
     for (const k in goal) {
       if (Array.isArray(goal[k])) state[k] = state[k].map((v, i) => mix(v, goal[k][i], 0.04));

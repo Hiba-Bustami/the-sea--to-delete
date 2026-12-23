@@ -31,7 +31,7 @@ case class TrendResult(
     sketch_depth: Int,
     sketch: Array[Byte])
 
-/** JSON shapes of the three Kafka topics. */
+/** JSON shapes of the three Kafka topics. A field that is missing in a message becomes null. */
 object Schemas {
   val fashion: StructType = new StructType()
     .add("event_id", StringType)

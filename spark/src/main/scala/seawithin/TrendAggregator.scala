@@ -36,9 +36,11 @@ class TrendAggregator(params: SketchParams, topK: Int = 10)
   private val maxCandidates = topK * 20
   private val keepCandidates = topK * 10
 
+  /** An empty buffer, for a new window. */
   override def zero: TrendBuffer =
     new TrendBuffer(CountMinSketch.create(params.depth, params.width, TrendAggregator.Seed))
 
+  /** Adds one event to the buffer. Runs once per event and window, so it must be fast. */
   override def reduce(b: TrendBuffer, e: FashionEvent): TrendBuffer = {
     if (e.garment_id != null) {
       b.sketch.addString(e.garment_id)
@@ -56,6 +58,7 @@ class TrendAggregator(params: SketchParams, topK: Int = 10)
     b
   }
 
+  /** Adds buffer b to buffer a. Runs when partial results of several tasks come together. */
   override def merge(a: TrendBuffer, b: TrendBuffer): TrendBuffer = {
     a.sketch.mergeInPlace(b.sketch)
     // The merged table gives new, larger estimates, so every candidate is asked again.
@@ -72,6 +75,7 @@ class TrendAggregator(params: SketchParams, topK: Int = 10)
     a
   }
 
+  /** Turns the buffer into the result that is stored in MongoDB. */
   override def finish(b: TrendBuffer): TrendResult = TrendResult(
     total_events = b.sketch.totalCount(),
     top_garments = ranked(b.candidates).take(topK),
@@ -88,6 +92,7 @@ class TrendAggregator(params: SketchParams, topK: Int = 10)
   override def bufferEncoder: Encoder[TrendBuffer] = Encoders.javaSerialization[TrendBuffer]
   override def outputEncoder: Encoder[TrendResult] = Encoders.product[TrendResult]
 
+  /** Keeps the candidate list short: only the garments with the highest estimates stay. */
   private def prune(b: TrendBuffer): Unit = {
     val kept = b.candidates.toSeq.sortBy(-_._2).take(keepCandidates)
     b.candidates.clear()
