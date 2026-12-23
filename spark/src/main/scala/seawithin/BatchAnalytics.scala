@@ -122,7 +122,7 @@ object BatchAnalytics {
       FROM activation"""))
 
     // 7. The same question as the live ranking, for a longer period.
-    longTermTop(spark)
+    longTermTop(spark, started)
     spark.catalog.uncacheTable("fashion")
     status("done", s"${(System.currentTimeMillis() - started) / 1000.0} s over the last $HistoryMinutes minutes")
   }
@@ -131,10 +131,12 @@ object BatchAnalytics {
 
   /** Adds up the stored one-minute sketches instead of scanning every raw event, then checks
     * the answer against an exact GROUP BY over the same minutes. */
-  private def longTermTop(spark: SparkSession): Unit = {
+  private def longTermTop(spark: SparkSession, started: Long): Unit = {
     import spark.implicits._
     val t0 = System.nanoTime()
-    val closed = new Date(System.currentTimeMillis() - 120000) // later windows may still change
+    // Later windows may still change. Counted from the start of the job, because the exact counts
+    // use the events that were read then.
+    val closed = new Date(started - 120000)
     val newest = Mongo.collection("window_sketches").find(Filters.lte("window_start", closed))
       .sort(Sorts.descending("window_start")).first()
     if (newest != null) {
