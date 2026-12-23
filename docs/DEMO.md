@@ -33,8 +33,8 @@ the accuracy panel after about 25 to 100 seconds. Talk about the sizing formula 
 
 ## Questions you should be able to answer
 
-**Why Kafka and not directly into Spark?** Kafka keeps events when Spark is stopped. Three separate
-queries read the same fashion topic at their own pace. Try it: `docker compose stop spark`, wait,
+**Why Kafka and not directly into Spark?** Kafka keeps events when Spark is stopped. Two separate
+queries (the raw archive and the trends) read the same fashion topic at their own pace. Try it: `docker compose stop spark`, wait,
 `docker compose start spark`. No event is lost.
 
 **Why three topics and not one?** The streams have different fields, rates, keys and numbers of
@@ -42,7 +42,10 @@ partitions. With one topic every query would read and throw away most messages.
 
 **What is the watermark?** Spark waits 20 seconds of event time for late events, then closes the
 window and frees its memory. Our data is up to 10 seconds late, plus 0.2 % that is one to two
-minutes late. That 0.2 % is dropped from the live windows but is still in the raw history.
+minutes late. Those very late events miss some or all of their three
+windows: one that is about 60 to 85 seconds late can still reach the newest of them. All of them are in
+the raw history. The number "Dropped as too late" on the dashboard is Spark's own counter. It counts
+pre-aggregated rows, not single events, so do not read it as a number of events.
 
 **Why output mode `update`?** The interface shows windows while they fill. `append` would show a
 window only after the watermark has passed. `complete` would keep all windows forever.
@@ -63,7 +66,7 @@ aggregator keeps 100 to 200 garments with the highest estimates. See `reduce` an
 The smallest of the five counters is the best estimate.
 
 **Why is the error below zero right after a start?** The first windows also contain simulated events
-that arrive one to two minutes late. The watermark drops them from the live window, but the exact
+that arrive one to two minutes late. The watermark drops most of them from the live windows, but the exact
 count over the history includes them. With so few events in the window this is visible. The sketch
 itself never undercounts the events it has seen.
 

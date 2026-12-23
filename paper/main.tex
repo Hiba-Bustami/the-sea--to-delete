@@ -1,6 +1,6 @@
 \documentclass[sigconf,nonacm]{acmart}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,fit}
 \settopmatter{printacmref=false}
 
 % ---- FILL IN ----------------------------------------------------------------
@@ -18,8 +18,8 @@
 \affiliation{\institution{An-Najah National University}\city{Nablus}\country{Palestine}}
 
 \begin{abstract}
-A fashion store produces a constant stream of events, yet its staff see the numbers a day later and
-its rooms never react at all. The Sea Within analyses three streams while they arrive: shopper and
+A fashion store produces a constant stream of events, but often its staff see the numbers only later, and
+its rooms do not react to them. The Sea Within analyses three streams while they arrive: shopper and
 garment events, room sensors, and wearables. Kafka transports the events, Spark Structured Streaming
 computes windowed results in Scala, MongoDB stores them, and rules turn them into commands for an
 illuminated garment and a responsive interior. A Count-Min Sketch finds the most popular of 200,000
@@ -49,7 +49,7 @@ The Sea Within is a complete pipeline for this problem. A visitor to the demonst
 garment moves from a soft blue glow to brighter purple patterns as the wearer's physiological
 activation rises, and a room changes light, ventilation and digital art.
 \item \textbf{A sketch that can be broken.} A slider sets the accepted error of the Count-Min Sketch
-of the running query. The interface shows its size and its true error, checked against exact counts.
+of the running query. The interface shows its size and its measured error against exact counts of the stored events.
 \item \textbf{One history, two speeds.} Spark SQL answers longer questions over the stored events and
 adds up stored one-minute sketches instead of scanning the events again.
 \end{itemize}
@@ -57,15 +57,16 @@ adds up stored one-minute sketches instead of scanning the events again.
 \section{System Overview}
 \begin{figure*}
 \centering\resizebox{\textwidth}{!}{\input{architecture}}
-\caption{Architecture. Each stream has its own Kafka topic and its own windowed query. Everything the
+\caption{Architecture. Each stream has its own Kafka topic and its own windowed query, and all three topics are
+also archived event by event. Everything the
 interface shows comes from MongoDB, and everything a visitor changes goes back through MongoDB to the
-producer and to Spark, so the interface never talks to them directly.}
+producer and to Spark (dashed), so the interface never talks to them directly.}
 \label{fig:arch}
 \end{figure*}
 
 Figure~\ref{fig:arch} shows the data flow.
 
-\textbf{Sources.} All data is synthetic. A Python simulator produces 24 sensor readings and 16 wearable
+\textbf{Sources.} All data is synthetic. A Python simulator produces 24 sensor readings and 24 wearable
 readings per second, and between 0 and 10,000 fashion events per second. Garment popularity follows a
 Zipf distribution and shifts over time. About 3\% of the fashion events arrive up to 10\,s late and
 0.2\% arrive one to two minutes late. A second script writes the same events to files, which can be
@@ -94,10 +95,11 @@ it. The interface relies on the compound indexes \texttt{(zone\_id, window\_star
 \texttt{ts} deletes raw events after six hours and also serves the time filter of the batch queries.
 
 \textbf{Batch.} Seven Spark SQL analyses run on demand, among them garments that are tried on but not bought,
-the garments that climbed the ranking most, the purchase rate by CO$_2$ level, and activation
+the garments that gained the most events, the purchase rate by CO$_2$ level, and activation
 thresholds suggested from the observed distribution, which a visitor can apply with one click.
 
-\textbf{Interface.} A Flask application polls MongoDB every 1.5\,s. It draws the garment and the room
+\textbf{Interface.} The page asks a Flask application for new results every 1.5\,s, which it reads from
+MongoDB. It draws the garment and the room
 from the current design commands and offers the controls of Section~\ref{sec:demo}.
 
 \section{Key Techniques}
@@ -120,9 +122,10 @@ Activation & wearer & 30\,s & 10\,s & 2\,s\\
 
 Table~\ref{tab:queries} lists the parameters. A ranking needs enough events to be stable, so trends use
 a 60\,s window. A garment must react quickly but not to a single reading, so signals use 30\,s
-averages that are refreshed as events arrive. The \emph{watermark} of 20\,s covers the ordinary delay
-of up to 10\,s with some margin. The 0.2\% of events that are later than that do not enter the live windows,
-but they remain in the raw history. Mode \emph{update} lets the interface show windows while they
+averages that are refreshed as events arrive. Each slide is a third of its window, so every event counts
+in three windows and a new window completes every 20 or 10\,s. The \emph{watermark} of 20\,s covers the ordinary delay
+of up to 10\,s with some margin. Events that arrive one to two minutes late (0.2\%)
+miss some or all of their live windows, but they remain in the raw history. Mode \emph{update} lets the interface show windows while they
 fill. Mode \emph{append} would hold every result back until the watermark has passed.
 
 Spark may repeat a micro-batch after a failure. Every result document therefore has an \texttt{\_id}
@@ -183,8 +186,8 @@ speeds.
 
 \textbf{Scenario 3: breaking the sketch.} The visitor moves the accepted error from 0.001 to 0.05
 \callout{3}. Spark restarts the trend query with a table of only 55 columns, refills the current
-windows from Kafka, and the overcount in \callout{5} jumps. Garments with hardly any events appear in
-the top ten. Moving the slider back repairs the ranking. \emph{Lesson:} the parameters of
+windows from Kafka, and the overcount in \callout{5} jumps. In our runs one or two garments
+with hardly any events entered the top ten. Moving the slider back repairs the ranking. \emph{Lesson:} the parameters of
 a sketch are a contract between memory and error, and here both sides of it are visible.
 
 \section{Conclusion and Future Work}

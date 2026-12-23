@@ -48,7 +48,7 @@ itself through the TTL index on `ts`. `RAW_RETENTION_HOURS` changes the period.
 
 ### Live results: what is happening
 
-| Collection | One document per | `_id` | Index used by the interface |
+| Collection | One document per | `_id` | Index used to read it |
 |---|---|---|---|
 | `fashion_trends` | 60 s window | window start | `{window_start}` |
 | `window_sketches` | full minute | window start | `{window_start}` |
@@ -70,6 +70,21 @@ itself through the TTL index on `ts`. `RAW_RETENTION_HOURS` changes the period.
  "last_event": "2026-12-22T19:44:13Z", "updated_at": "2026-12-22T19:44:14Z"}
 ```
 
+One command, as the interface and a light controller read it. `state` decides whether a change is
+copied to `command_history`, where `previous_state` is added.
+
+```json
+{"_id": "garment:dev_02", "kind": "garment", "target_id": "dev_02", "subject_id": "grm_purple_000009",
+ "state": "bright_purple",
+ "output": {"level": "bright_purple", "color": "#B04DFF", "led_brightness": 98,
+            "pattern": "pulse_bloom", "activation": 0.88535},
+ "reason": "Activation 0.89 with thresholds 0.35 and 0.65",
+ "issued_at": "2026-12-23T15:30:25.542Z", "reaction_ms": 2015}
+```
+
+The four window collections (`fashion_trends`, `window_sketches`, `space_conditions`,
+`activation_states`) are deleted after 7 days by a TTL index on `window_start`.
+
 ### Reference data: what rarely changes
 
 `garments` (200,000: style, colour, price), `devices` (wearer's garment, zone and resting values),
@@ -77,8 +92,9 @@ itself through the TTL index on `ts`. `RAW_RETENTION_HOURS` changes the period.
 
 ### Operation
 
-`control` (the visitor's settings and scenarios), `pipeline_metrics` (each micro-batch),
-`sketch_audits` (sketch against exact counts).
+`control` (the visitor's settings and scenarios), `pipeline_metrics` (each micro-batch, index
+`{query, ts: -1}`, kept for 1 day), `sketch_audits` (sketch against exact counts, index
+`{window_start: -1}`, kept for 7 days).
 
 ## 3. Embedded or referenced?
 
