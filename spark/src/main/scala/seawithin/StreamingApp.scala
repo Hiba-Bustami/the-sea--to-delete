@@ -24,6 +24,8 @@ object StreamingApp {
   private val kafkaServers = sys.env.getOrElse("KAFKA_SERVERS", "localhost:29092")
   private val checkpoints = sys.env.getOrElse("CHECKPOINT_DIR", "/tmp/sea-within-checkpoints")
 
+  // Window: how much time one result covers. Slide: how often a new window starts.
+  // Watermark: how late an event may be and still count.
   private val Watermark = "20 seconds"
   private val TrendWindow = "60 seconds"
   private val TrendSlide = "20 seconds"
@@ -39,6 +41,7 @@ object StreamingApp {
     spark.sparkContext.setLogLevel("ERROR")
     spark.streams.addListener(MetricsListener)
 
+    // Start all queries. Each one runs on its own and reads Kafka at its own pace.
     Seq("fashion_events" -> Schemas.fashion, "environment_events" -> Schemas.environment,
       "wearable_events" -> Schemas.wearable).foreach { case (topic, schema) => archive(spark, topic, schema) }
     spaceConditions(spark)
@@ -48,8 +51,11 @@ object StreamingApp {
 
   // ---------------------------------------------------------------- reading from Kafka
 
+  /** Opens one topic as an endless table with the columns of `schema` and the event time `ts`. */
   private def readTopic(
       spark: SparkSession, topic: String, schema: StructType, fromMillis: Option[Long] = None): DataFrame = {
+    // Spark is the Kafka consumer. It reads all partitions of the topic in parallel and keeps its
+    // position (the offsets) in the checkpoint folder, not in Kafka.
     val reader = spark.readStream.format("kafka")
       .option("kafka.bootstrap.servers", kafkaServers)
       .option("subscribe", topic)
@@ -61,6 +67,7 @@ object StreamingApp {
           .option("startingOffsetsByTimestampStrategy", "latest")
       case None => reader.option("startingOffsets", "earliest") // only used without a checkpoint
     }
+    // A Kafka message is only bytes. Turn it into text, then into columns using the schema.
     started.load()
       .select(from_json(col("value").cast("string"), schema).as("e"))
       .select("e.*")
@@ -69,6 +76,8 @@ object StreamingApp {
       .where(col("ts").isNotNull) // drops malformed JSON
   }
 
+  /** Starts a query. `foreachBatch` hands us the result of each small batch as a normal
+    * DataFrame, so one batch can be written to several collections. */
   private def start(df: DataFrame, name: String, seconds: Int, mode: OutputMode, checkpoint: String)(
       write: (DataFrame, Long) => Unit): StreamingQuery =
     df.writeStream.queryName(name).outputMode(mode)
@@ -82,6 +91,7 @@ object StreamingApp {
   /** `_id` comes from the event itself, so a repeated event replaces itself. */
   private def archive(spark: SparkSession, topic: String, schema: StructType): Unit = {
     val events = readTopic(spark, topic, schema)
+    // Give each event an _id. The same event always gets the same _id.
     val withId = topic match {
       case "fashion_events" => events.withColumnRenamed("event_id", "_id")
       case "environment_events" => events.withColumn("_id", concat_ws("|", col("sensor_id"), col("ts")))
@@ -121,6 +131,8 @@ object StreamingApp {
     val columns = Seq("event_id", "ts", "customer_id", "garment_id", "event_type",
       "color_pref", "style_pref", "zone_id").map(col)
 
+    // Every event belongs to three windows, because a 60 s window starts every 20 s.
+    // The watermark tells Spark how long to wait for late events before it forgets a window.
     val windows = readTopic(spark, "fashion_events", Schemas.fashion, Some(fromMillis))
       .withWatermark("ts", Watermark)
       .groupBy(window(col("ts"), TrendWindow, TrendSlide).as("w"))
@@ -152,11 +164,13 @@ object StreamingApp {
 
   // ---------------------------------------------------------------- 3. space conditions
 
+  /** How is the room? One result per zone, refreshed every two seconds. */
   private def spaceConditions(spark: SparkSession): StreamingQuery = {
     val measures = Seq("light_lux", "temperature_c", "humidity_pct", "noise_db", "co2_ppm", "occupancy")
     val stats = measures.map(m =>
       struct(avg(m).as("avg"), min(m).as("min"), max(m).as("max")).as(m))
 
+    // One row per zone and window, with average, minimum and maximum of each measure.
     val windows = readTopic(spark, "environment_events", Schemas.environment)
       .withWatermark("ts", Watermark)
       .groupBy(window(col("ts"), SpaceWindow, SpaceSlide).as("w"), col("zone_id"))
@@ -173,6 +187,7 @@ object StreamingApp {
     }
   }
 
+  /** Decides light, ventilation and art of each zone from its newest window. */
   private def interiorCommands(batch: DataFrame): Unit = {
     val settings = Settings.load()
     val zones = Mongo.collection("zones").find().asScala.map(z => z.getString("_id") -> z).toMap
@@ -180,6 +195,7 @@ object StreamingApp {
       .sort(Sorts.descending("window_start")).first())
     val activity = trend.toSeq.flatMap(_.getList("zones", classOf[Document]).asScala)
       .map(z => z.getString("zone_id") -> z.getLong("events").doubleValue()).toMap
+    // 1.0 will mean "as busy as an average zone", so the event rate does not matter.
     val average = if (activity.isEmpty) 1.0 else activity.values.sum / zones.size
 
     val latest = batch.where(col("readings") >= 5)
@@ -188,6 +204,7 @@ object StreamingApp {
       .collect().groupBy(_.getAs[String]("zone_id")).values
       .map(_.maxBy(_.getAs[java.sql.Timestamp]("start").getTime))
 
+    // The state now is needed to avoid flicker and to notice changes.
     val before = currentStates("interior")
     val commands = latest.toSeq.flatMap { r =>
       val id = r.getAs[String]("zone_id")
@@ -208,6 +225,7 @@ object StreamingApp {
 
   // ---------------------------------------------------------------- 4. physiological activation
 
+  /** How strongly does each wearer's body react, compared with that wearer at rest? */
   private def physiologicalActivation(spark: SparkSession): StreamingQuery = {
     // Stream-static join: the registry says who wears what, where, and their resting values.
     val devices = spark.createDataFrame(
@@ -221,6 +239,7 @@ object StreamingApp {
     val activation = udf((hr: Double, hrv: Double, eda: Double, move: Double, bHr: Double, bHrv: Double, bEda: Double) =>
       DesignRules.activation(hr, hrv, eda, move, Baseline(bHr, bHrv, bEda)))
 
+    // Average each signal over the window, add what we know about the wearer, compute the score.
     val windows = readTopic(spark, "wearable_events", Schemas.wearable)
       .withWatermark("ts", Watermark)
       .groupBy(window(col("ts"), SpaceWindow, SpaceSlide).as("w"), col("device_id"))
@@ -244,6 +263,7 @@ object StreamingApp {
     }
   }
 
+  /** Decides colour, brightness and pattern of each garment from its newest window. */
   private def garmentCommands(batch: DataFrame): Unit = {
     val settings = Settings.load()
     val latest = batch.where(col("readings") >= 5)
@@ -265,6 +285,7 @@ object StreamingApp {
 
   // ---------------------------------------------------------------- design commands
 
+  /** Builds one command document. `reaction_ms` is the time since the newest signal behind it. */
   private def command(kind: String, target: String, subject: String, lastEvent: java.sql.Timestamp,
       state: String, reason: String, output: Document): Document = {
     val now = System.currentTimeMillis()

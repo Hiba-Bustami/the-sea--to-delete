@@ -12,6 +12,7 @@ case class InteriorCommand(
 
 /** Rules that turn analytics into physical responses. Pure functions: no Spark, no database. */
 object DesignRules {
+  /** Limits x to the range from lo to hi. */
   def clamp(x: Double, lo: Double = 0.0, hi: Double = 1.0): Double = math.max(lo, math.min(hi, x))
 
   /** Physiological activation from 0 (at rest) to 1 (strongly activated).
@@ -40,6 +41,7 @@ object DesignRules {
     names(before.filter(reachable.contains(_)).getOrElse(index(value)))
   }
 
+  /** Level, colour, brightness and pattern for one garment. `forced` is a level set by hand. */
   def garment(activation: Double, low: Double, high: Double, forced: Option[String],
       previous: Option[String] = None): GarmentCommand = {
     val level = forced.getOrElse(this.level(activation, low, high, GarmentLevels, previous))

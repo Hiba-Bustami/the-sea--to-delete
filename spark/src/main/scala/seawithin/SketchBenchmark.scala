@@ -9,9 +9,9 @@ import org.apache.spark.sql.functions._
 import org.apache.spark.util.SizeEstimator
 import org.apache.spark.util.sketch.CountMinSketch
 
-/** Compares the Count-Min Sketch with exact counting on the same events.
+/** Compares the Count-Min Sketch and HyperLogLog++ with exact counting on the same events.
   *
-  *   SketchBenchmark <fashion_events.jsonl> <output.csv>
+  *   SketchBenchmark <fashion_events.jsonl> <sketch.csv> <hyperloglog.csv>
   *
   * Both methods run on one thread over the same in-memory array, so the times are comparable. */
 object SketchBenchmark {
@@ -57,7 +57,26 @@ object SketchBenchmark {
         errors((errors.size * 0.99).toInt), errors.last, f"$within%.3f", f"$topError%.3f", recall).mkString(","))
     }
     out.close()
+    hyperLogLog(spark, args(0), args(2))
     spark.stop()
+  }
+
+  /** Unique customers: Spark's approx_count_distinct against an exact count. */
+  private def hyperLogLog(spark: SparkSession, input: String, output: String): Unit = {
+    val customers = spark.read.schema(Schemas.fashion).json(input).select("customer_id").cache()
+    val exact = customers.distinct().count()
+    val out = new PrintWriter(output)
+    out.println("accepted_deviation,registers,exact,estimate,error_pct,estimate_ms,exact_ms")
+    val exactMs = median(() => customers.agg(count_distinct(col("customer_id"))).head())
+    Seq(0.05, 0.02, 0.01).foreach { deviation =>
+      def estimate() = customers.agg(approx_count_distinct("customer_id", deviation)).head().getLong(0)
+      // Spark rounds the number of registers m up to a power of two, from deviation = 1.106 / sqrt(m).
+      val registers = 1 << math.ceil(2 * math.log(1.106 / deviation) / math.log(2)).toInt
+      val n = estimate()
+      out.println(Seq(deviation, registers, exact, n, f"${100.0 * (n - exact) / exact}%.2f",
+        f"${median(() => estimate())}%.0f", f"$exactMs%.0f").mkString(","))
+    }
+    out.close()
   }
 
   /** Median of seven runs after three warm-up runs. */

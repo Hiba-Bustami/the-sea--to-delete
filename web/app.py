@@ -14,6 +14,7 @@ app = Flask(__name__)
 
 
 class Json(DefaultJSONProvider):
+    """JSON has no date type, so dates are sent as milliseconds."""
     sort_keys = False  # tables keep the column order of their query
 
     @staticmethod
@@ -38,6 +39,7 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# The newest `limit` documents of a collection. An index on the sort field makes this fast.
 def newest(name: str, query: dict, sort: str, limit: int, fields: dict | None = None) -> list[dict]:
     return list(db[name].find(query, fields).sort(sort, DESCENDING).limit(limit))
 
@@ -146,6 +148,7 @@ def output(kind: str, target: str):
 
 @app.get("/api/insights")
 def insights():
+    """The latest results of the Spark SQL analyses."""
     return jsonify({d["_id"]: d for d in db.batch_insights.find()})
 
 
@@ -163,6 +166,7 @@ def garment(garment_id: str):
 
 @app.post("/api/settings")
 def settings():
+    """Stores a slider value. The producer and Spark read the settings every second or batch."""
     body, update = request.get_json(), {}
     for name, value in body.items():
         if name in LIMITS and isinstance(value, (int, float)):
@@ -182,6 +186,7 @@ def settings():
 
 @app.post("/api/scenario")
 def scenario():
+    """Starts a scenario that the simulator plays for one minute."""
     body = request.get_json()
     kind, target = body.get("kind"), body.get("target", "")
     known = {"surge": "zones", "activation": "devices", "trend": "garments"}
@@ -223,6 +228,7 @@ def audit_window(window: dict) -> dict:
 
 
 def auditor() -> None:
+    """Runs in the background and checks every window once, after it has closed."""
     while True:
         try:
             # 35 s after its end a window is past the 20 s watermark and its events are stored.

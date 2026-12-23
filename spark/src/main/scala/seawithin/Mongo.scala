@@ -29,11 +29,13 @@ object Mongo {
       .option("operationType", "replace").option("idFieldList", "_id").option("ordered", "false")
       .save()
 
+  /** Loads a collection as a DataFrame. The schema is given, so Spark need not guess it. */
   def read(spark: SparkSession, name: String, schema: StructType): DataFrame =
     spark.read.format("mongodb").schema(schema)
       .option("connection.uri", uri).option("database", database).option("collection", name)
       .load()
 
+  /** Replace-or-insert for a handful of documents. */
   def upsertDocuments(name: String, docs: Seq[Document]): Unit = if (docs.nonEmpty) {
     val writes = docs.map(d =>
       new ReplaceOneModel[Document](Filters.eq("_id", d.get("_id")), d, new ReplaceOptions().upsert(true)))
@@ -52,6 +54,7 @@ case class Settings(
 object Settings {
   val Delta = 0.01
 
+  /** Reads the settings. If one is missing, its default is used. */
   def load(): Settings = {
     val d = Option(Mongo.collection("control").find(Filters.eq("_id", "settings")).first())
       .getOrElse(new Document())

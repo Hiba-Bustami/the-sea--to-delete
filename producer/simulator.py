@@ -20,16 +20,23 @@ BLOCK = 100_000  # random garments are drawn in blocks, because drawing them one
 
 
 def iso(seconds: float) -> str:
+    """1797671730.0 -> 2026-12-19T09:15:30.000Z"""
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 class Store:
+    """The state of the store: how full each zone is, how stale its air, how excited each wearer.
+
+    The same seed always gives the same events."""
+
     def __init__(self, seed: int):
         self.rng = np.random.default_rng(seed)
+        # Part of every event ID, so that two runs never create the same ID.
         self.run = f"{self.rng.integers(16**8):08x}"
         self.counter = 0
         self.garments = c.garment_ids()
         self.zones = list(c.ZONES)
+        # Zipf: the garment on place k gets a share of 1 / k^1.05 of the attention.
         weights = 1.0 / np.arange(1, c.GARMENTS + 1) ** ZIPF_EXPONENT
         self.cumulative = np.cumsum(weights / weights.sum())
         self.block = np.empty(0, dtype=np.int64)
@@ -41,12 +48,15 @@ class Store:
     # ------------------------------------------------------------ slow changes, once a second
 
     def step(self, now: float, scenarios: dict) -> None:
+        """Moves occupancy, CO2 and activation a small way towards their target values."""
         for i, zone in enumerate(self.zones):
             capacity = c.ZONES[zone]["capacity"]
+            # People come and go in slow waves. The "surge" scenario fills the zone.
             wave = 0.45 + 0.30 * math.sin(now / 240 + i * 1.1)
             target = capacity * (1.15 if self.active(scenarios, "surge", zone, now) else wave)
             self.occupancy[zone] += 0.15 * (target - self.occupancy[zone]) + self.noise(0.6)
             self.occupancy[zone] = float(np.clip(self.occupancy[zone], 0, capacity * 1.25))
+            # CO2 follows the number of people, but slowly, as in a real room.
             air = 430 + 850 * self.occupancy[zone] / capacity
             self.co2[zone] += 0.06 * (air - self.co2[zone])
         for i, device in enumerate(self.arousal):
@@ -55,10 +65,12 @@ class Store:
             self.arousal[device] += 0.25 * (target - self.arousal[device])
 
     def noise(self, size: float) -> float:
+        """A small random error, as every real sensor has one."""
         return float(self.rng.normal(0, size))
 
     @staticmethod
     def active(scenarios: dict, kind: str, target: str, now: float) -> bool:
+        """Did a visitor start this scenario for this target less than a minute ago?"""
         s = scenarios.get(kind) or {}
         return s.get("target") == target and now < s.get("until", 0)
 
@@ -69,16 +81,19 @@ class Store:
         rng = self.rng
         if n == 0:
             return []
+        # Which garments? Popular ones are drawn much more often than others.
         if len(self.block) < n:
             self.block = np.searchsorted(self.cumulative, rng.random(max(BLOCK, n)))
         ranks, self.block = self.block[:n], self.block[n:]
         # Popularity drifts: every two minutes the ranking moves on by three garments.
         index = (np.minimum(ranks, c.GARMENTS - 1) + 3 * int(now // 120)) % c.GARMENTS
 
+        # The "viral garment" scenario sends 15 % of all events to one garment.
         trend = scenarios.get("trend") or {}
         if now < trend.get("until", 0):
             index = np.where(rng.random(n) < 0.15, int(trend["target"].rsplit("_", 1)[1]), index)
 
+        # In which zone? Fuller zones produce more events.
         crowd = np.array([c.ZONES[z]["popularity"] * self.occupancy[z] / c.ZONES[z]["capacity"] for z in self.zones])
         zone_index = rng.choice(len(self.zones), n, p=crowd / crowd.sum())
         co2 = np.array([self.co2[z] for z in self.zones])[zone_index]
@@ -88,6 +103,8 @@ class Store:
         # Structured garments are returned more often.
         style_index = (index // len(c.COLORS)) % len(c.STYLES)
         give_back = np.where(style_index == 1, 0.012, 0.006)
+        # What happens? 3 = purchase, 4 = return, 2 = fitting room, 1 = RFID touch, 0 = view
+        # (the positions in catalog.EVENT_TYPES).
         u = rng.random(n)
         kinds = np.select([u < buy, u < buy + give_back, u < 0.19, u < 0.44], [3, 4, 2, 1], 0)
 
@@ -96,6 +113,7 @@ class Store:
         own_color, own_style = rng.random(n) < 0.7, rng.random(n) < 0.7
         colors = np.where(own_color, index % len(c.COLORS), rng.integers(0, len(c.COLORS), n))
         styles = np.where(own_style, style_index, rng.integers(0, len(c.STYLES), n))
+        # Some events arrive late: their timestamp lies further in the past.
         late = rng.random(n)
         delay = np.where(late < 0.002, rng.uniform(60, 120, n), np.where(late < 0.032, rng.uniform(1, 10, n), 0))
         times = now - rng.uniform(0, spread, n) - delay

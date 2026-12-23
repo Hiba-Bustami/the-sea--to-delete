@@ -20,6 +20,7 @@ SETTINGS = {
 
 
 def create_topics() -> None:
+    """Creates the topics that do not exist yet. Old messages are deleted after six hours."""
     admin = AdminClient({"bootstrap.servers": os.getenv("KAFKA_SERVERS", "localhost:29092")})
     existing = admin.list_topics(timeout=30).topics
     new = [NewTopic(t, n, 1, config={"retention.ms": str(6 * 3_600_000), "retention.bytes": str(512 * 1024**2)})
@@ -30,6 +31,8 @@ def create_topics() -> None:
 
 
 def create_indexes(db) -> None:
+    """Without an index MongoDB reads a whole collection to answer a question."""
+    # TTL means time to live: MongoDB deletes a document when this field is older than `seconds`.
     def ttl(name: str, field: str, seconds: float) -> None:
         db[name].create_index([(field, ASCENDING)], expireAfterSeconds=int(seconds))
 
@@ -51,6 +54,7 @@ def create_indexes(db) -> None:
 
 
 def seed(db) -> None:
+    """Reference data (garments, devices, zones) and the first settings."""
     if db.garments.estimated_document_count() != c.GARMENTS:
         db.garments.drop()
         db.garments.insert_many(c.garment_documents(), ordered=False)
