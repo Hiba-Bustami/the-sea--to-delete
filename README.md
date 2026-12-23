@@ -267,7 +267,7 @@ The unit tests run every time Docker builds the Spark container. If one fails, t
 These scripts run on your computer, not in a container. They need Python and
 `pip install -r producer/requirements.txt matplotlib`, and `run_sketch.sh` needs Git Bash on Windows.
 
-Results with 4 virtual cores: the sketch uses 106 KB instead of 8.5 MB, with 0.68 % error on the top ten
+Results with 4 virtual cores: the sketch uses 106 KB instead of 8.3 MB, with 0.68 % error on the top ten
 garments. At 8,000 events per second, half of the events are in the database within 2.9 seconds.
 
 ## AI assistance

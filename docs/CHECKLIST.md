@@ -1,7 +1,7 @@
 # What was asked for, and where it is
 
-Checked twice against the running system, on 22 and 23 December 2026. The second check used a
-fresh copy of this repository.
+Checked three times against the running system, on 22 and 23 December 2026. The second and third
+checks used a fresh copy of this repository.
 
 ## Events
 
