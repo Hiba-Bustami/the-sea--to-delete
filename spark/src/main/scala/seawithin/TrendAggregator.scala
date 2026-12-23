@@ -24,7 +24,13 @@ class TrendBuffer(val sketch: CountMinSketch) extends Serializable {
   val zoneFitting = mutable.HashMap.empty[String, Long]
 }
 
-/** Windowed heavy hitters: Count-Min Sketch plus a candidate list.
+/** STEP 3, the probabilistic part. Used by the query `trends` in StreamingApp.scala.
+  *
+  * Windowed heavy hitters: Count-Min Sketch plus a candidate list.
+  *
+  * A Count-Min Sketch is a table of counters with 5 rows. Every garment ID is hashed to one
+  * counter per row. An event adds 1 to these five counters. To ask how often a garment occurred,
+  * take the smallest of its five counters: the others may also contain counts of other garments.
   *
   * Kafka partitions are sketched independently (`reduce`) and then added together
   * (`merge`). Adding two sketches of equal size and seed gives exactly the sketch of the

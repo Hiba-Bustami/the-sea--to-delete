@@ -2,6 +2,9 @@ package seawithin
 
 import org.apache.spark.sql.types._
 
+// The shapes of the data: what arrives from Kafka (Schemas, FashionEvent) and what the trends
+// query produces (TrendResult). Used by the other files, does nothing by itself.
+
 /** One parsed message from the `fashion_events` topic. `ts` is the event time. */
 case class FashionEvent(
     event_id: String,

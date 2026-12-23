@@ -1,4 +1,12 @@
-"""The interactive interface. Reads everything from MongoDB and writes only the visitor's settings."""
+"""The interactive interface. Reads everything from MongoDB and writes only the visitor's settings.
+
+STEP 6 of the pipeline: show results and accept changes.
+    in:    results in MongoDB, written by Spark
+    out:   a web page (templates/index.html, static/) and the addresses below that start with /api
+    back:  sliders and buttons write to the collection "control", which producer and Spark read
+
+The browser never talks to Kafka or Spark. Everything passes through MongoDB.
+"""
 import os
 import threading
 import time
@@ -9,7 +17,7 @@ from flask import Flask, jsonify, render_template, request
 from flask.json.provider import DefaultJSONProvider
 from pymongo import DESCENDING, MongoClient
 
-db = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"), tz_aware=True)[os.getenv("MONGO_DB", "sea_within")]
+db = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27018"), tz_aware=True)[os.getenv("MONGO_DB", "sea_within")]
 app = Flask(__name__)
 
 
@@ -42,6 +50,12 @@ def now() -> datetime:
 # The newest `limit` documents of a collection. An index on the sort field makes this fast.
 def newest(name: str, query: dict, sort: str, limit: int, fields: dict | None = None) -> list[dict]:
     return list(db[name].find(query, fields).sort(sort, DESCENDING).limit(limit))
+
+
+@app.errorhandler(404)
+def not_found(_):
+    """If you see this text, the dashboard works and only the address was wrong."""
+    return "The Sea Within is running, but this page does not exist. Open the address without anything after the port.", 404
 
 
 @app.get("/")
@@ -245,5 +259,5 @@ if __name__ == "__main__":
     from waitress import serve
     db.sketch_audits.create_index([("window_start", DESCENDING)], expireAfterSeconds=7 * 86_400)
     threading.Thread(target=auditor, daemon=True).start()
-    print("open http://localhost:8080")
+    print("THE DASHBOARD IS READY. Open http://localhost:" + os.getenv("WEB_PORT", "8090"))
     serve(app, host="0.0.0.0", port=8080, threads=8)

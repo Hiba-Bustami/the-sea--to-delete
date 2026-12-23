@@ -19,7 +19,7 @@ from pymongo import MongoClient
 
 SETTLE, MEASURE = 45, 75  # seconds
 rates = [int(x) for x in sys.argv[1:]] or [1000, 4000, 8000]
-db = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"))["sea_within"]
+db = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27018"))["sea_within"]
 before = db.control.find_one({"_id": "settings"})["event_rate"]
 rows = []
 try:

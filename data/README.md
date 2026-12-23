@@ -1,5 +1,5 @@
 Generated files go here and are not stored in Git. Create them with:
 
-    python producer/generate_data.py --records 60000
+    docker compose exec producer python generate_data.py --out /data
 
 All records are synthetic.

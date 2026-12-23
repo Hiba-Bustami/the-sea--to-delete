@@ -15,7 +15,12 @@ import org.apache.spark.util.sketch.CountMinSketch
 import org.bson.Document
 import org.bson.types.Binary
 
-/** The batch half of the pipeline: Spark SQL over the history kept in MongoDB.
+/** STEP 5 of the pipeline: study the stored history with Spark SQL. Start reading at `run`.
+  *
+  *   in:    raw events and results in MongoDB
+  *   out:   one document per question in `batch_insights`
+  *   runs:  when a visitor presses "Run on the last hour" (see `supervise` in StreamingApp.scala)
+  *
   * Each query answers one question and is saved as one document in `batch_insights`. */
 object BatchAnalytics {
   private val HistoryMinutes = sys.env.getOrElse("BATCH_HISTORY_MINUTES", "60").toInt

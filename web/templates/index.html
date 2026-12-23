@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- The page itself: titles and empty boxes. static/app.js fills the boxes with data,
+     static/scenes.js draws the dress and the room, static/style.css sets the look. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -17,6 +19,7 @@
 <p id="notice" role="status" hidden></p>
 
 <main>
+  <!-- The two physical outputs, drawn from the current design commands -->
   <section class="stage" aria-label="Physical outputs">
     <figure>
       <canvas id="garment" role="img" aria-label="Responsive garment"></canvas>
@@ -45,11 +48,13 @@
     </figure>
   </section>
 
+  <!-- Business insight in plain sentences, written by advice() in app.py -->
   <section class="panel full">
     <h2>What the store should know now</h2>
     <div id="advice"></div>
   </section>
 
+  <!-- What a visitor can change -->
   <section class="controls" aria-labelledby="controls-title">
     <h2 id="controls-title">Change something</h2>
     <div class="scenarios">
@@ -72,6 +77,7 @@
     </div>
   </section>
 
+  <!-- Fashion trends and the check of the Count-Min Sketch -->
   <section class="panel wide">
     <h2>Top garments</h2>
     <p class="note" id="top-note"></p>
@@ -89,6 +95,7 @@
   <section class="panel"><h2>Activity by type</h2><div id="types"></div></section>
   <section class="panel"><h2>Fitting-room activity by zone</h2><div id="fitting"></div></section>
 
+  <!-- Room sensors -->
   <section class="panel wide">
     <h2>Space conditions</h2>
     <p class="note">Averages over the last 30 seconds. Choose a row to follow that zone.</p>
@@ -104,6 +111,7 @@
     <div id="zone-chart" class="chart"></div>
   </section>
 
+  <!-- Wearables, response times and commands -->
   <section class="panel wide">
     <h2>Interactive results: activation of <span id="device-name"></span></h2>
     <p class="note">Physical change against the wearer's own baseline. It does not identify an emotion.</p>
@@ -116,6 +124,7 @@
     <div class="scroll"><table id="commands"></table></div>
   </section>
 
+  <!-- Results of the batch job -->
   <section class="panel full">
     <div class="row"><h2>Long-term analytics with Spark SQL</h2>
       <button id="run-batch">Run on the last hour</button><span id="batch-state" class="note"></span></div>

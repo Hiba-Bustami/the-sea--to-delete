@@ -10,10 +10,13 @@ import org.apache.spark.sql.{DataFrame, SparkSession}
 import org.apache.spark.sql.types.StructType
 import org.bson.Document
 
-/** MongoDB access. DataFrames go through the MongoDB Spark Connector; the few small
+/** STEP 4, writing to and reading from the database. The collections are described in
+  * docs/STORAGE.md.
+  *
+  * MongoDB access. DataFrames go through the MongoDB Spark Connector; the few small
   * documents the driver needs (settings, commands, metrics) use the Java driver. */
 object Mongo {
-  val uri: String = sys.env.getOrElse("MONGO_URI", "mongodb://localhost:27017")
+  val uri: String = sys.env.getOrElse("MONGO_URI", "mongodb://localhost:27018")
   val database: String = sys.env.getOrElse("MONGO_DB", "sea_within")
 
   private lazy val client: MongoClient = MongoClients.create(uri)

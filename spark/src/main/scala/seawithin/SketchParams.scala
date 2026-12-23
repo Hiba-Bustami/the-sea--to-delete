@@ -1,6 +1,6 @@
 package seawithin
 
-/** Turns the error we accept into the size of the Count-Min Sketch.
+/** STEP 3, the size of the sketch. Turns the error we accept into the size of the Count-Min Sketch.
   *
   * With N events in a window, an estimate is never too low, and it is too high by
   * more than epsilon * N with probability at most delta.

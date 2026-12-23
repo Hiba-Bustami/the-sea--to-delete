@@ -13,7 +13,7 @@ import time
 from pymongo import MongoClient
 
 compose = ["docker", "compose"] + (["-p", sys.argv[1]] if len(sys.argv) > 1 else [])
-db = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"))["sea_within"]
+db = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27018"))["sea_within"]
 
 
 def run(*args: str) -> None:

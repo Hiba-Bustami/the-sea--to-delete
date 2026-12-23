@@ -3,7 +3,7 @@
 ## Before you start
 
 1. `docker compose up --build` at least ten minutes early, so that the charts have history.
-2. Open <http://localhost:8080>. Check that "Events sent" shows about 1,000 per second.
+2. Open <http://localhost:8090>. Check that "Events sent" shows about 1,000 per second.
 3. Press **Run on the last hour** once, so that the Spark SQL tables are filled.
 4. Laptop on mains power. Close other heavy programs.
 
