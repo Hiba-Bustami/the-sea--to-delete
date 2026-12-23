@@ -79,7 +79,9 @@ services:
 
   web:
     build: ./web
-    environment: *connections
+    environment:
+      <<: *connections
+      WEB_PORT: ${WEB_PORT:-8090} # only so that the program can print the right address
     ports: ["127.0.0.1:${WEB_PORT:-8090}:8080"] # the dashboard: http://localhost:8090
     depends_on:
       setup: {condition: service_completed_successfully}
