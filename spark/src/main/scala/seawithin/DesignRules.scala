@@ -10,7 +10,7 @@ case class InteriorCommand(
     atmosphere: String, light_color: String, light_brightness: Int, ventilation: String,
     art_scene: String, art_speed: Double, energy: Double, reason: String)
 
-/** Rules that turn analytics into physical responses. Pure functions: no Spark, no database. */
+/** STEP 3, the decisions. Rules that turn analytics into physical responses. Pure functions: no Spark, no database. */
 object DesignRules {
   /** Limits x to the range from lo to hi. */
   def clamp(x: Double, lo: Double = 0.0, hi: Double = 1.0): Double = math.max(lo, math.min(hi, x))

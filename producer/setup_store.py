@@ -1,4 +1,7 @@
-"""Runs once before everything else: Kafka topics, MongoDB indexes, reference data, settings."""
+"""Runs once before everything else: Kafka topics, MongoDB indexes, reference data, settings.
+
+STEP 0 of the pipeline. Run by the container "setup", which stops when it is finished.
+"""
 import os
 
 from confluent_kafka.admin import AdminClient, NewTopic
@@ -68,7 +71,7 @@ def seed(db) -> None:
 
 if __name__ == "__main__":
     create_topics()
-    database = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"))[os.getenv("MONGO_DB", "sea_within")]
+    database = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27018"))[os.getenv("MONGO_DB", "sea_within")]
     create_indexes(database)
     seed(database)
     print("setup finished")

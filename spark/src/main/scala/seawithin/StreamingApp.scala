@@ -13,7 +13,14 @@ import org.apache.spark.sql.types.StructType
 import org.apache.spark.storage.StorageLevel
 import org.bson.Document
 
-/** The streaming half of the pipeline: Kafka in, MongoDB out.
+/** STEP 3 of the pipeline: analyse events while they arrive. Start reading at `main`.
+  *
+  *   in:    the three Kafka topics, filled by producer/producer.py
+  *   out:   results and design commands in MongoDB
+  *   next:  web/app.py shows them, BatchAnalytics.scala studies the stored history
+  *
+  * A "query" here never ends. Every few seconds Spark takes the new messages (a micro-batch),
+  * updates its results and writes them. These queries run side by side:
   *
   *   archive-*   raw events, append, one MongoDB document per event
   *   trends      60 s window, 20 s slide, 20 s watermark, Count-Min Sketch + HyperLogLog++

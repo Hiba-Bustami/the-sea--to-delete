@@ -1,5 +1,10 @@
 """Sends events to Kafka, live or from the files made by generate_data.py.
 
+STEP 1b of the pipeline: send events.
+    in:    events from simulator.py, or files
+    out:   JSON messages in the Kafka topics fashion_events, environment_events, wearable_events
+    next:  Spark reads them, see spark/src/main/scala/seawithin/StreamingApp.scala
+
     python producer.py                      live simulation at the rate chosen in the interface
     python producer.py --replay ../data     replays the files with their timestamps moved to now
 """
@@ -52,7 +57,7 @@ class Sender:
 
 def live(sender: Sender) -> None:
     """Simulates the store without end. Settings and scenarios from the interface are read once a second."""
-    db = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"))[os.getenv("MONGO_DB", "sea_within")]
+    db = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27018"))[os.getenv("MONGO_DB", "sea_within")]
     store = Store(seed=int(time.time()))
     rate, scenarios, owed = 0, {}, 0.0
     last = time.time()

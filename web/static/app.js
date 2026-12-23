@@ -1,4 +1,4 @@
-// The dashboard. Every 1.5 seconds it asks /api/live for the newest results and redraws each panel.
+// STEP 6, in the browser. The dashboard. Every 1.5 seconds it asks /api/live for the newest results and redraws each panel.
 // Changes made by the visitor are sent to /api/settings or /api/scenario.
 
 // ---------------------------------------------------------------- small helpers

@@ -1,23 +1,39 @@
-# docker compose up --build        then open http://localhost:8080
+# Starts the whole project with one command:   docker compose up --build
+# Then open                                    http://localhost:8090
+#
+# Every block below is one container, a small separate Linux computer:
+#
+#   setup     runs once, prepares Kafka and MongoDB, then stops ("Exited (0)" is correct)
+#   producer  STEP 1  invents store events and sends them to Kafka
+#   kafka     STEP 2  keeps the events in three topics until Spark reads them
+#   spark     STEP 3  analyses the events while they arrive, also runs the batch analytics (STEP 5)
+#   mongo     STEP 4  stores events and results
+#   web       STEP 6  the dashboard
+#
+# Containers find each other by these names, for example kafka:9092 and mongo:27017.
+# "ports" makes a container reachable from your own computer: "127.0.0.1:YOUR_PORT:CONTAINER_PORT".
+
 services:
   kafka:
     image: apache/kafka:4.0.0
     environment:
+      # One Kafka server that is broker (stores messages) and controller (manages) at once.
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      # Two doors: INTERNAL for the other containers, HOST for programs on your computer.
       KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,HOST://:29092
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:29092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,HOST:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false" # producer/setup_store.py creates the topics
       KAFKA_HEAP_OPTS: -Xms384m -Xmx384m
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports: ["127.0.0.1:29092:29092"]
     volumes: [kafka-data:/var/lib/kafka/data]
-    healthcheck:
+    healthcheck: # the other containers wait until this command works
       test: /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
       interval: 5s
       timeout: 10s
@@ -26,7 +42,7 @@ services:
   mongo:
     image: mongo:8.0
     command: --wiredTigerCacheSizeGB 1
-    ports: ["127.0.0.1:27017:27017"]
+    ports: ["127.0.0.1:27018:27017"] # 27018 outside, because many computers already use 27017
     volumes: [mongo-data:/data/db]
     healthcheck:
       test: mongosh --quiet --eval "db.adminCommand('ping').ok"
@@ -34,10 +50,10 @@ services:
       timeout: 10s
       retries: 20
 
-  setup: # runs once: topics, indexes, garment catalogue
+  setup:
     build: ./producer
     command: python setup_store.py
-    environment: &connections
+    environment: &connections # the same two addresses are used by all our programs
       KAFKA_SERVERS: kafka:9092
       MONGO_URI: mongodb://mongo:27017
     depends_on:
@@ -47,6 +63,7 @@ services:
   producer:
     build: ./producer
     environment: *connections
+    volumes: ["./data:/data"] # files written to /data appear in the data folder of the project
     depends_on:
       setup: {condition: service_completed_successfully}
     restart: on-failure
@@ -54,8 +71,8 @@ services:
   spark:
     build: ./spark
     environment: *connections
-    ports: ["127.0.0.1:4040:4040"] # Spark UI
-    volumes: [checkpoints:/checkpoints]
+    ports: ["127.0.0.1:4040:4040"] # Spark's own status page
+    volumes: [checkpoints:/checkpoints] # Spark's memory of how far it has read
     depends_on:
       setup: {condition: service_completed_successfully}
     restart: on-failure
@@ -63,11 +80,17 @@ services:
   web:
     build: ./web
     environment: *connections
-    ports: ["127.0.0.1:8080:8080"]
+    ports: ["127.0.0.1:${WEB_PORT:-8090}:8080"] # the dashboard: http://localhost:8090
     depends_on:
       setup: {condition: service_completed_successfully}
     restart: on-failure
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
 
+# Volumes keep data when containers stop. "docker compose down -v" deletes them.
 volumes:
   kafka-data:
   mongo-data:

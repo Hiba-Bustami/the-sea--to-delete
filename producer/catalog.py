@@ -1,4 +1,7 @@
-"""Names and fixed facts about the simulated store. Used by the generator and by setup."""
+"""Names and fixed facts about the simulated store. Used by the generator and by setup.
+
+BEFORE STEP 1. Change this file to change the store: colours, styles, zones, number of garments.
+"""
 import numpy as np
 
 COLORS = ["blue", "purple", "blue-purple", "teal", "silver", "white", "black", "rose"]

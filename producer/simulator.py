@@ -1,5 +1,10 @@
 """A simulated fashion store. All data is synthetic and no real person is described.
 
+STEP 1a of the pipeline: invent events.
+    in:    catalog.py (the store) and the scenarios a visitor started
+    out:   Python dictionaries, one per event, with exactly the fields of the three topics
+    used by producer.py (live) and generate_data.py (files)
+
 Patterns placed in the data on purpose, so that the analytics have something to find:
   * garment popularity is very uneven (Zipf), like real shop traffic
   * a few garments slowly become popular while others fade
