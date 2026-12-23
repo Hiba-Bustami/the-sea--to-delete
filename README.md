@@ -50,14 +50,27 @@ python producer/producer.py --replay data              # original speed, timesta
 docker compose start producer
 ```
 
+## Look inside Kafka
+
+Spark is the consumer that does the work. `consumer.py` is a small extra one that shows the messages:
+
+```bash
+docker compose exec producer python consumer.py --topic fashion_events --show 5   # five full messages
+docker compose exec producer python consumer.py                                   # messages per partition, every second
+```
+
 All data is synthetic. `producer/simulator.py` lists the patterns that were put in on purpose.
 
 ## Where things are
+
+To understand the code, read it in the order of the data: `simulator.py`, `producer.py`,
+`StreamingApp.scala`, `TrendAggregator.scala`, `DesignRules.scala`, `BatchAnalytics.scala`, `app.py`.
 
 | Path | Content |
 |---|---|
 | `producer/generate_data.py` | writes fake data files, at least 50,000 records |
 | `producer/simulator.py`, `producer.py` | the simulated store, and the Kafka producer |
+| `producer/consumer.py` | prints what is inside a Kafka topic |
 | `producer/setup_store.py` | Kafka topics, MongoDB indexes, reference data |
 | `spark/.../StreamingApp.scala` | the streaming queries and the design commands |
 | `spark/.../TrendAggregator.scala` | Count-Min Sketch with a top-garment list, as a Spark aggregator |
@@ -70,6 +83,7 @@ All data is synthetic. `producer/simulator.py` lists the patterns that were put 
 | `docs/CHECKLIST.md` | every requirement, where it is, how it was checked, future work |
 | `docs/DEMO.md` | video script, demo plan and likely questions |
 | `paper/` | the demo paper (LaTeX) |
+| `proposal/` | the one-page proposal (LaTeX) |
 
 ![Architecture](docs/architecture.png)
 

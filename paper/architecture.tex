@@ -20,8 +20,8 @@
 \draw[flow] ([yshift=3mm]m.east) -- ([yshift=3mm]ui.west);
 \draw[flow] ([yshift=-3mm]ui.west) -- ([yshift=-3mm]m.east);
 \draw[flow, <->] (m.south) |- (b.east);
-\node[lab] at (0,2.35) {Simulated sources};
-\node[lab] at (4.0,2.35) {Apache Kafka};
+\node[lab] at (0,2.35) {Simulated sources, Python producer};
+\node[lab] at (4.0,2.35) {Apache Kafka topics};
 \node[lab] at (8.35,2.35) {Spark Structured Streaming (Scala)};
 \node[lab] at (12.45,2.35) {Storage};
 \node[lab] at (15.95,2.35) {Serving};
